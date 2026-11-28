@@ -140,7 +140,7 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
                 {subject.archived ? 'Recuperar' : 'Archivar'}
               </Button>
             )}
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose} className="max-sm:hidden">
               Cancelar
             </Button>
             <Button variant="primary" onClick={submit}>

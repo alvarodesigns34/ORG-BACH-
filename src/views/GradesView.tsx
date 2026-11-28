@@ -121,7 +121,7 @@ export function GradesView() {
           />
         </Card>
       ) : (
-        <div className="flex flex-col gap-4 mt-5">
+        <div className="ios-stack flex flex-col gap-4 mt-5">
           {subjects.map((subject) => {
             const result = results.get(subject.id)
             if (!result) return null

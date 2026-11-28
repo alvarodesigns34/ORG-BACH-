@@ -2431,3 +2431,49 @@ button:active > .switch-thumb {
     mask-image: linear-gradient(to right, #000 calc(100% - 2.75rem), transparent);
   }
 }
+
+/* iPhone: tarjetas hermanas (las asignaturas en Notas) se funden en UNA
+   lista agrupada de iOS, con líneas finas entre filas, en vez de una pila
+   de tarjetas sueltas que obligaba a desplazarse el triple. */
+@media (max-width: 639px) {
+  .ios-stack {
+    gap: 0;
+  }
+  .ios-stack > .card {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .ios-stack > .card + .card {
+    box-shadow: inset 0 0.5px 0 var(--c-hairline);
+  }
+  .ios-stack > .card:nth-child(1 of .card) {
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+  }
+  .ios-stack > .card:nth-last-child(1 of .card) {
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
+    box-shadow: inset 0 0.5px 0 var(--c-hairline), var(--pane-shadow);
+  }
+  .ios-stack > :not(.card) {
+    margin-top: 0.75rem;
+  }
+}
+
+/* iPhone: en las hojas de edición la acción principal ocupa el resto de la
+   fila (se alcanza con el pulgar) y «Cancelar» ya no se repite: para eso
+   está la × de arriba. */
+@media (max-width: 639px) {
+  .sheet-footer > button:last-child {
+    flex: 1 1 auto;
+    min-height: 3rem;
+  }
+}
+
+/* iPhone: el asa de reordenar se queda en segundo plano; se ve, pero no
+   compite con el título de la tarea en cada fila. */
+@media (max-width: 639px) {
+  .reorder-handle {
+    opacity: 0.5;
+  }
+}
