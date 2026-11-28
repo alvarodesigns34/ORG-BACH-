@@ -64,6 +64,7 @@ import { TaskEditor } from '@/features/tasks/TaskEditor'
 import { TaskList } from '@/features/tasks/TaskRow'
 import { ExamEditor } from '@/features/exams/ExamEditor'
 import { ExamCard } from '@/features/exams/ExamCard'
+import { ExamCarousel } from '@/features/exams/ExamCarousel'
 import { ExamFollowUp } from '@/features/exams/ExamFollowUp'
 import { Ring, Sparkline } from '@/ui/charts'
 import { exitFast, haptic, spring } from '@/ui/motion'
@@ -263,7 +264,26 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
       <PageHeader
         eyebrow={formatLongDate(today)}
         title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        subtitle={brief}
+        subtitle={
+          <>
+            <span className="max-sm:hidden">{brief}</span>
+            <TodayChips
+              tasks={summary.today.length}
+              exam={
+                nextExam
+                  ? {
+                      days: daysUntil(nextExam.date, today),
+                      name: subjects.get(nextExam.subjectId)?.shortName ?? 'Examen',
+                      color: (() => {
+                        const subject = subjects.get(nextExam.subjectId)
+                        return subject ? colorVar(subject.color) : 'var(--c-danger)'
+                      })(),
+                    }
+                  : null
+              }
+            />
+          </>
+        }
         compactTitle="Inicio"
         large
         actions={
@@ -347,6 +367,39 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
       <ExamEditor open={creatingExam} onClose={() => setCreatingExam(false)} />
       <ExamEditor open={!!editingExam} exam={editingExam} onClose={() => setEditingExam(null)} />
     </Page>
+  )
+}
+
+/**
+ * El resumen del día en el iPhone: en vez de una frase gris, dos píldoras de
+ * color que se tocan, como los atajos de Salud o de Recordatorios. Cada una
+ * lleva a su sitio.
+ */
+function TodayChips({
+  tasks,
+  exam,
+}: {
+  tasks: number
+  exam: { days: number; name: string; color: string } | null
+}) {
+  const when = (d: number) => (d <= 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`)
+  return (
+    <span className="sm:hidden flex flex-wrap gap-2 mt-3">
+      <a
+        href={hrefFor('tareas', { vista: 'hoy' })}
+        className="today-chip pressable"
+        style={{ ['--tint' as string]: '#5856d6' }}
+      >
+        <ListChecks className="size-[15px]" strokeWidth={2.4} />
+        {tasks === 0 ? 'Nada para hoy' : tasks === 1 ? '1 tarea hoy' : `${tasks} tareas hoy`}
+      </a>
+      {exam && (
+        <a href={hrefFor('examenes')} className="today-chip pressable" style={{ ['--tint' as string]: exam.color }}>
+          <GraduationCap className="size-[15px]" strokeWidth={2.4} />
+          {exam.name} {when(exam.days)}
+        </a>
+      )}
+    </span>
   )
 }
 
@@ -697,10 +750,12 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
     const upcoming = nextSchoolDay()
     return (
       <WidgetCard id="ahora">
-        <p className="display text-[1.375rem] leading-tight mt-0.5">
+        <p className="display text-[1.1875rem] sm:text-[1.375rem] leading-tight mt-0.5">
           {classes.length === 0 ? 'Hoy no tienes clase' : 'Clases terminadas por hoy'}
         </p>
-        {upcoming && <p className="text-[0.9375rem] text-ink-3 mt-1 text-pretty">{upcoming}</p>}
+        {upcoming && (
+          <p className="text-[0.875rem] sm:text-[0.9375rem] text-ink-3 mt-1 text-pretty">{upcoming}</p>
+        )}
       </WidgetCard>
     )
   }
@@ -941,13 +996,17 @@ function ExamsWidget({
             : 'Crea alguna asignatura y luego apunta sus exámenes.'}
         </Quiet>
       ) : (
-        <ul>
-          {exams.map((exam, i) => (
-            <li key={exam.id} className={cx(i > 0 && 'inset-separator-wide')}>
-              <ExamCard exam={exam} subject={subjects.get(exam.subjectId)} today={today} onOpen={onOpen} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* iPhone: tarjetas con la cuenta atrás que se deslizan de lado. */}
+          <ExamCarousel className="sm:hidden" exams={exams} subjects={subjects} today={today} onOpen={onOpen} />
+          <ul className="max-sm:hidden">
+            {exams.map((exam, i) => (
+              <li key={exam.id} className={cx(i > 0 && 'inset-separator-wide')}>
+                <ExamCard exam={exam} subject={subjects.get(exam.subjectId)} today={today} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </WidgetCard>
   )

@@ -206,7 +206,7 @@ export function SubjectTag({ subject, className }: { subject?: Subject; classNam
 // ---------------------------------------------------------------------------
 
 const PRIORITY_LEVEL: Record<Priority, number> = { baja: 1, media: 2, alta: 3, urgente: 4 }
-const PRIORITY_COLOR: Record<Priority, string> = {
+export const PRIORITY_COLOR: Record<Priority, string> = {
   baja: 'var(--c-ink-3)',
   media: 'var(--c-accent)',
   alta: 'var(--c-warn)',
