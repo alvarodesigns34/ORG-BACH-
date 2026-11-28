@@ -157,7 +157,7 @@ export function AppShell({
             'flex-1 min-w-0 outline-none',
             'pt-[env(safe-area-inset-top)] lg:pt-0',
             // Hueco inferior para que la barra flotante no tape nada.
-            'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16',
+            'pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-16',
           )}
         >
           {/* La clave remonta la pantalla y con ello su entrada en cascada
