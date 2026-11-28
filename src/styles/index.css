@@ -986,9 +986,11 @@ html {
   color: var(--c-accent);
   border-radius: 6px;
 }
-.group-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) and (pointer: fine) {
+  .group-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 
 /* Lente de la barra de pestañas (Liquid Glass). Desenfoca lo que tiene
@@ -1051,6 +1053,18 @@ html {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Primer pintado: el contenido ya se lee desde el primer fotograma. */
+@keyframes rise-soft {
+  from {
+    opacity: 0.85;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -1373,6 +1387,10 @@ html {
   animation: rise 420ms var(--ease-out) both;
 }
 
+@utility animate-rise-soft {
+  animation: rise-soft 220ms var(--ease-out) both;
+}
+
 @utility animate-fade {
   animation: fade 200ms var(--ease-std) both;
 }
@@ -1476,8 +1494,10 @@ html {
   background: var(--glass-tint);
   transition: background-color 160ms var(--ease-std);
 }
-.sidebar-field:hover {
-  background: color-mix(in srgb, var(--glass-tint) 100%, var(--c-fill));
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-field:hover {
+    background: color-mix(in srgb, var(--glass-tint) 100%, var(--c-fill));
+  }
 }
 
 /* Grupo plegable: la altura se anima con la rejilla (0fr → 1fr), sin medir. */
@@ -2024,4 +2044,16 @@ button:active > .switch-thumb {
     background: color-mix(in srgb, var(--exam) 15%, transparent);
     color: var(--exam);
   }
+}
+
+/* Casilla de condiciones sin marcar al pulsar «Empezar»: la fila se ilumina
+   con el acento en vez de quedarse solo con un texto rojo debajo. */
+.consent-row {
+  border-radius: 14px;
+  transition: box-shadow 220ms var(--ease-out), background-color 220ms var(--ease-out);
+}
+.consent-row-alert {
+  background: color-mix(in srgb, var(--c-accent) 7%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-accent) 7%, transparent),
+    0 0 0 7px color-mix(in srgb, var(--c-accent) 38%, transparent);
 }
