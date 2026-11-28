@@ -369,7 +369,9 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={cx(
-        'segmented relative inline-flex items-center p-[3px] rounded-full',
+        // Sin relleno vertical: cada opción ocupa todo el alto de la píldora y la
+        // zona táctil llega a 44 px; la lente sigue 3 px por dentro.
+        'segmented relative inline-flex items-center px-[3px] rounded-full',
         'overflow-x-auto no-scrollbar max-w-full',
         className,
       )}
@@ -482,7 +484,7 @@ export function Segmented<T extends string>({
               'relative shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full whitespace-nowrap',
               'transition-colors duration-200',
               active && 'touch-pan-y cursor-grab active:cursor-grabbing',
-              size === 'sm' ? 'h-7 px-3 text-[0.75rem]' : 'h-9 px-4 text-[0.875rem]',
+              size === 'sm' ? 'h-[34px] px-3 text-[0.75rem]' : 'h-11 px-4 text-[0.875rem]',
               active ? 'text-ink font-semibold' : 'text-ink-2 font-medium hover:text-ink',
             )}
           >
