@@ -26,12 +26,15 @@ export function installGlassLight(): void {
     for (const prev of activeEls) {
       if (!next.has(prev)) prev.style.setProperty('--g-on', '0')
     }
-    for (const el of els) {
-      const rect = el.getBoundingClientRect()
-      el.style.setProperty('--gx', `${(clientX - rect.left).toFixed(1)}px`)
-      el.style.setProperty('--gy', `${(clientY - rect.top).toFixed(1)}px`)
+    // Primero todas las lecturas y luego todas las escrituras: intercalarlas
+    // (control y luego su tarjeta) obligaba a recalcular el layout dos veces
+    // por fotograma mientras el dedo se mueve.
+    const rects = els.map((el) => el.getBoundingClientRect())
+    els.forEach((el, i) => {
+      el.style.setProperty('--gx', `${(clientX - rects[i].left).toFixed(1)}px`)
+      el.style.setProperty('--gy', `${(clientY - rects[i].top).toFixed(1)}px`)
       el.style.setProperty('--g-on', '1')
-    }
+    })
     activeEls = next
   }
 

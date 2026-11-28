@@ -13,6 +13,7 @@ import { importJSON } from '@/storage/persistence'
 import { APP_NAME, BrandMark } from '@/layout/Brand'
 import { Checkbox, Field, Input } from '@/ui/fields'
 import { Button, cx } from '@/ui/primitives'
+import { haptic } from '@/ui/motion'
 import { Modal } from '@/ui/Modal'
 import { AuthForm } from '@/features/account/Account'
 import { SYNC_AVAILABLE } from '@/sync/config'
@@ -44,6 +45,7 @@ export function Onboarding() {
   // «Iniciar sesión» desde la web de presentación abre directamente el acceso.
   const [accepted, setAccepted] = useState(false)
   const [consentError, setConsentError] = useState(false)
+  const consentRef = useRef<HTMLDivElement>(null)
   const [signingIn, setSigningIn] = useState(() => SYNC_AVAILABLE && takeLandingIntent() === 'signin')
 
   const catalogByName = useMemo(() => {
@@ -73,7 +75,29 @@ export function Onboarding() {
 
   const finish = () => {
     if (!accepted) {
+      // Sin modal ni texto que grite: la fila tiembla, se ilumina y deja el
+      // foco en la casilla para aceptarla con un toque o con Espacio.
       setConsentError(true)
+      haptic('tick')
+      const row = consentRef.current
+      if (row) {
+        row.querySelector('input')?.focus({ preventScroll: true })
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          // Temblor corto y amortiguado (4 px), como un campo de contraseña de iOS.
+          row.animate(
+            [
+              { transform: 'translateX(0)' },
+              { transform: 'translateX(-4px)' },
+              { transform: 'translateX(4px)' },
+              { transform: 'translateX(-2.5px)' },
+              { transform: 'translateX(1.5px)' },
+              { transform: 'translateX(0)' },
+            ],
+            { duration: 380, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' },
+          )
+        }
+      }
       return
     }
     recordConsent()
@@ -153,7 +177,7 @@ export function Onboarding() {
             <StepDots step={step} />
 
             {step === 'perfil' ? (
-              <div className="animate-rise">
+              <div className="animate-rise-soft">
                 <h2 className="display text-[1.75rem] leading-tight tracking-[-0.015em] mt-6">
                   Empecemos por lo básico
                 </h2>
@@ -345,7 +369,13 @@ export function Onboarding() {
                   </Button>
                 </div>
 
-                <div className="flex items-start gap-3 mt-8">
+                <div
+                  ref={consentRef}
+                  className={cx(
+                    'consent-row flex items-start gap-3 mt-8',
+                    consentError && 'consent-row-alert',
+                  )}
+                >
                   <Checkbox
                     checked={accepted}
                     onChange={(v) => {
