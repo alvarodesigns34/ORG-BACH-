@@ -11,6 +11,7 @@ import { useMinuteClock, usePeriodOptions, usePeriods, useSubjectMap } from '@/s
 import { Page, PageHeader } from '@/layout/AppShell'
 import { ExamEditor } from '@/features/exams/ExamEditor'
 import { ExamPrep, useExamPlan } from '@/features/exams/ExamPrep'
+import { ExamCarousel } from '@/features/exams/ExamCarousel'
 import { Button, Card, EmptyState, GroupTitle, Segmented, cx } from '@/ui/primitives'
 
 type Scope = TermId | 'todas'
@@ -162,7 +163,9 @@ export function ExamsView() {
       {upcoming.length > 0 && (
         <section aria-label="Próximos exámenes" className="mb-8">
           <GroupTitle title="Próximos" hint={`${upcoming.length} ${upcoming.length === 1 ? 'examen' : 'exámenes'}`} />
-          <ul className="card overflow-hidden">
+          {/* iPhone: la cuenta atrás en grande, en tarjetas que se deslizan. */}
+          <ExamCarousel bleed className="sm:hidden" exams={upcoming} subjects={subjects} today={today} onOpen={setEditing} />
+          <ul className="card overflow-hidden max-sm:hidden">
             {upcoming.map((exam, i) => {
               const subject = subjects.get(exam.subjectId)
               const days = daysUntil(exam.date, today)

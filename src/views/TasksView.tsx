@@ -3,7 +3,11 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpDown,
   CalendarClock,
+  CalendarDays,
+  CircleCheck,
+  Clock3,
   CornerDownLeft,
+  Inbox,
   ListChecks,
   Menu as GripLines,
   Plus,
@@ -33,7 +37,7 @@ import { Page, PageHeader } from '@/layout/AppShell'
 import { TaskEditor } from '@/features/tasks/TaskEditor'
 import { TaskList } from '@/features/tasks/TaskRow'
 import { ReorderableTaskList } from '@/features/tasks/ReorderableTaskList'
-import { spring, useMediaQuery } from '@/ui/motion'
+import { haptic, spring, useMediaQuery } from '@/ui/motion'
 import { Menu } from '@/ui/Menu'
 import { Input, Select } from '@/ui/fields'
 import { useToast } from '@/ui/Toast'
@@ -328,10 +332,17 @@ export function TasksView() {
 
             <Segmented
               label="Vista de tareas"
-              className="self-start max-w-full"
+              className="self-start max-w-full max-sm:hidden"
               value={filters.view}
               onChange={(view) => setFilters((prev) => ({ ...prev, view }))}
               options={VIEW_LABELS.map((v) => ({ ...v, count: counts[v.value] }))}
+            />
+            {/* iPhone: las vistas como las listas inteligentes de
+                Recordatorios, con su color, su icono y la cuenta. */}
+            <SmartLists
+              value={filters.view}
+              counts={counts}
+              onChange={(view) => setFilters((prev) => ({ ...prev, view }))}
             />
 
             {/* En el iPhone, buscar y filtrar van en UNA fila: la lupa ocupa
@@ -371,7 +382,7 @@ export function TasksView() {
 
             {/* Filtros como píldoras en una fila que se desliza: apilados,
                 ocupaban media pantalla del móvil antes de la primera tarea. */}
-            <div className="scroll-fade-x flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar max-sm:-mr-5 max-sm:pr-5 py-1">
+            <div className="scroll-fade-x flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar max-sm:-mr-4 max-sm:pr-4 py-1">
               <Select
                 aria-label="Filtrar por asignatura"
                 value={filters.subjectId ?? ''}
@@ -627,4 +638,67 @@ function groupByDay(tasks: Task[], today: string): TaskGroup[] {
   }
 
   return Object.values(groups).filter((g) => g.tasks.length > 0)
+}
+
+const SMART_LISTS: { value: TaskView; label: string; icon: typeof Inbox; tint: string }[] = [
+  { value: 'todas', label: 'Todas', icon: Inbox, tint: '#636366' },
+  { value: 'hoy', label: 'Hoy', icon: CalendarDays, tint: '#007aff' },
+  { value: 'proximas', label: 'Próximas', icon: CalendarClock, tint: '#af52de' },
+  { value: 'atrasadas', label: 'Atrasadas', icon: Clock3, tint: '#ff3b30' },
+  { value: 'completadas', label: 'Hechas', icon: CircleCheck, tint: '#34c759' },
+]
+
+/**
+ * Las cinco vistas de Tareas en el iPhone, como las listas inteligentes de
+ * Recordatorios: una fila de fichas con icono de color y la cuenta. La
+ * elegida se rellena de su color. Es un grupo de radio: con teclado, las
+ * flechas cambian de vista.
+ */
+function SmartLists({
+  value,
+  counts,
+  onChange,
+}: {
+  value: TaskView
+  counts: Record<TaskView, number>
+  onChange: (view: TaskView) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label="Vista de tareas" className="sm:hidden grid grid-cols-5 gap-1.5">
+      {SMART_LISTS.map((item, index) => {
+        const active = item.value === value
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => {
+              if (!active) haptic()
+              onChange(item.value)
+            }}
+            onKeyDown={(e) => {
+              const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+              if (!step) return
+              e.preventDefault()
+              const next = SMART_LISTS[(index + step + SMART_LISTS.length) % SMART_LISTS.length]
+              haptic()
+              onChange(next.value)
+              const group = e.currentTarget.parentElement
+              requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
+            }}
+            className="smart-list pressable"
+            style={{ ['--tint' as string]: item.tint }}
+          >
+            <span className="smart-list-icon">
+              <item.icon className="size-[15px]" strokeWidth={2.4} />
+            </span>
+            <span className="block mt-1.5 text-[1.125rem] font-bold tabular-nums leading-none">{counts[item.value]}</span>
+            <span className="block mt-1 text-[0.65625rem] font-semibold leading-tight truncate">{item.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }

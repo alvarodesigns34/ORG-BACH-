@@ -278,7 +278,7 @@ export function TopBar({
                 // «Estadísticas»). Va a la izquierda y se corta antes de los botones.
                 className={cx(
                   'absolute right-[9.75rem] text-left text-[1.0625rem] font-semibold tracking-[-0.012em] truncate',
-                  back ? 'left-[3.75rem]' : 'left-[max(1.25rem,env(safe-area-inset-left))]',
+                  back ? 'left-[3.75rem]' : 'left-[max(1rem,env(safe-area-inset-left))]',
                 )}
               >
                 {title}
