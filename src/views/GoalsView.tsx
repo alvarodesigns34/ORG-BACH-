@@ -76,8 +76,9 @@ export function GoalsView() {
                   progress.done && 'ring-1 ring-inset ring-ok/35 bg-ok-quiet/60',
                 )}
               >
-                <span className="flex items-start justify-between gap-4">
-                  <span className="min-w-0 block">
+                <span className="flex items-start justify-between gap-4 max-sm:items-center max-sm:gap-3.5">
+                  <GoalRing percent={progress.percent} done={progress.done} />
+                  <span className="min-w-0 block max-sm:flex-1">
                     <span className="flex items-center gap-2 min-w-0">
                       {subject && (
                         <span
@@ -86,7 +87,7 @@ export function GoalsView() {
                           style={{ background: colorVar(subject.color) }}
                         />
                       )}
-                      <span className="text-[0.9375rem] font-semibold text-ink truncate">
+                      <span className="text-[0.9375rem] max-sm:text-[1.0625rem] font-semibold text-ink truncate">
                         {goal.title}
                       </span>
                     </span>
@@ -94,17 +95,25 @@ export function GoalsView() {
                       {KIND_LABEL[goal.kind]} · {scopeLabel}
                       {subject && ` · ${subject.name}`}
                     </span>
+                    <span
+                      className={cx(
+                        'sm:hidden block text-[0.8125rem] mt-1 tabular-nums',
+                        progress.done ? 'text-ok font-semibold' : progress.measurable ? 'text-ink-2' : 'text-ink-3',
+                      )}
+                    >
+                      {progress.done ? 'Conseguido' : progress.label}
+                    </span>
                   </span>
 
                   {progress.done ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ok-quiet px-2.5 py-1 text-[0.75rem] font-semibold text-ok shrink-0">
+                    <span className="max-sm:hidden inline-flex items-center gap-1 rounded-full bg-ok-quiet px-2.5 py-1 text-[0.75rem] font-semibold text-ok shrink-0">
                       <Check className="size-3.5" strokeWidth={3} />
                       Conseguido
                     </span>
                   ) : (
                     <span
                       className={cx(
-                        'text-[0.8125rem] font-semibold tabular-nums shrink-0',
+                        'max-sm:hidden text-[0.8125rem] font-semibold tabular-nums shrink-0',
                         progress.measurable ? 'text-ink' : 'text-ink-3',
                       )}
                     >
@@ -116,7 +125,7 @@ export function GoalsView() {
                 {/* Barra con marcas cada 25 %: da una referencia sin cargar de
                     números una barra que ya lleva su porcentaje al lado. */}
                 <span
-                  className="block relative h-2.5 rounded-full bg-sunken overflow-hidden mt-4"
+                  className="max-sm:hidden block relative h-2.5 rounded-full bg-sunken overflow-hidden mt-4"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -143,7 +152,7 @@ export function GoalsView() {
 
                 <span
                   className={cx(
-                    'block text-[0.8125rem] mt-2 tabular-nums',
+                    'max-sm:hidden block text-[0.8125rem] mt-2 tabular-nums',
                     progress.measurable ? 'text-ink-2' : 'text-ink-3',
                   )}
                 >
@@ -158,5 +167,40 @@ export function GoalsView() {
       <GoalEditor open={creating} onClose={() => setCreating(false)} />
       <GoalEditor open={!!editing} goal={editing} onClose={() => setEditing(null)} />
     </Page>
+  )
+}
+
+/**
+ * En el iPhone cada objetivo lleva un anillo, como los de Actividad: se lee
+ * de un vistazo cuánto falta sin ir a buscar la cifra. La barra (iPad) ya
+ * hace de lector de pantalla, así que el anillo es solo decorativo.
+ */
+function GoalRing({ percent, done }: { percent: number; done: boolean }) {
+  const r = 22
+  const c = 2 * Math.PI * r
+  const p = Math.max(0, Math.min(100, percent))
+  return (
+    <span aria-hidden className="sm:hidden relative grid place-items-center size-14 shrink-0">
+      <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90">
+        <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="stroke-sunken" />
+        <circle
+          cx="28"
+          cy="28"
+          r={r}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - p / 100)}
+          className={done ? 'stroke-ok' : 'stroke-accent'}
+          style={{ opacity: p === 0 ? 0 : 1 }}
+        />
+      </svg>
+      {done ? (
+        <Check className="relative size-5 text-ok" strokeWidth={3} />
+      ) : (
+        <span className="relative text-[0.75rem] font-semibold tabular-nums text-ink">{Math.round(p)}%</span>
+      )}
+    </span>
   )
 }

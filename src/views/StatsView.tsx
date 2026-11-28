@@ -169,13 +169,14 @@ export function StatsView() {
                 }}
               />
             )}
-            <dl className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-hairline -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 mt-5 border-t border-hairline">
+            <dl className="grid grid-cols-3 divide-x divide-hairline -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 mt-5 border-t border-hairline">
               <Stat
                 label="Mejor asignatura"
+                short="Mejor"
                 value={ranking.length > 0 ? formatGrade(ranking[0].average, scale) : '—'}
                 hint={ranking.length > 0 ? ranking[0].subject.shortName : undefined}
               />
-              <Stat label="Tareas completadas" value={String(tasks.completed)} />
+              <Stat label="Tareas completadas" short="Hechas" value={String(tasks.completed)} />
               <Stat
                 label="A tiempo"
                 value={tasks.onTimeRate === null ? '—' : `${tasks.onTimeRate} %`}
@@ -304,19 +305,31 @@ export function StatsView() {
 
 function Stat({
   label,
+  short,
   value,
   hint,
   tone,
 }: {
   label: string
+  /** Rótulo corto para el iPhone, donde las tres cifras van en una fila. */
+  short?: string
   value: string
   hint?: string
   tone?: 'ok' | 'warn' | 'danger'
 }) {
   return (
-    <div className="px-4 sm:px-5 py-4 sm:py-5 min-w-0">
-      <dt className="eyebrow truncate">{label}</dt>
-      <dd className="mt-2 flex items-baseline gap-2 min-w-0">
+    <div className="px-3.5 sm:px-5 py-4 sm:py-5 min-w-0">
+      <dt className="eyebrow truncate">
+        {short ? (
+          <>
+            <span className="sm:hidden" aria-hidden>{short}</span>
+            <span className="max-sm:sr-only">{label}</span>
+          </>
+        ) : (
+          label
+        )}
+      </dt>
+      <dd className="mt-2 flex items-baseline gap-x-2 min-w-0 max-sm:flex-wrap">
         <Numeral value={value} size="sm" tone={tone} />
         {hint && <span className="text-[0.6875rem] text-ink-3 truncate">{hint}</span>}
       </dd>

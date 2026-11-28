@@ -452,10 +452,12 @@ function MonthGrid({
                   'lg:self-end lg:size-[1.875rem] lg:text-[1rem] lg:mr-0.5',
                   'relative transition-[background-color,color,transform] duration-300 ease-[var(--spring)] group-active:scale-[1.14]',
                   // Hoy: una gota de cristal teñido. El elegido: una lente.
+                  // iPhone, como Calendario de iOS: hoy, número de color;
+                  // el elegido, círculo relleno (ver .cal-today-idle/.cal-sel).
                   isToday
-                    ? 'glass-tinted text-white font-semibold'
+                    ? cx('glass-tinted text-white font-semibold', !isSelected && 'cal-today-idle')
                     : isSelected
-                      ? 'lens text-ink font-semibold'
+                      ? 'lens cal-sel text-ink font-semibold'
                       : inMonth
                         ? 'text-ink font-semibold'
                         : 'text-ink-3/50 font-medium',

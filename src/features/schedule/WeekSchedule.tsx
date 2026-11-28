@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { CalendarClock, Download } from 'lucide-react'
 
 import { colorVar, quietVar } from '@/domain/palette'
@@ -7,7 +7,7 @@ import { hasTimetableChanges, planTimetable } from '@/domain/timetable'
 import { levelOf } from '@/data/defaults'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
 import { useSubjects } from '@/state/selectors'
-import { Button, Card, EmptyState, GroupTitle, cx } from '@/ui/primitives'
+import { Button, Card, EmptyState, GroupTitle, Segmented, cx } from '@/ui/primitives'
 import { useToast } from '@/ui/Toast'
 import { hrefFor } from '@/router'
 
@@ -38,13 +38,17 @@ export function WeekSchedule() {
 
   const week = useMemo(
     () =>
-      DAYS.map(({ day, label }) => ({ label, classes: classesOn(subjects, day) })).filter(
+      DAYS.map(({ day, label }) => ({ day, label, classes: classesOn(subjects, day) })).filter(
         // Sábado y domingo solo si alguien tiene clase.
         (d, i) => i < 5 || d.classes.length > 0,
       ),
     [subjects],
   )
   const hasSchedule = week.some((d) => d.classes.length > 0)
+  // En el iPhone se ve un día cada vez, como en Calendario: empieza en hoy
+  // (o en el lunes si hoy no hay columna) y se cambia con el selector.
+  const [picked, setPicked] = useState(() => String(new Date().getDay()))
+  const shown = week.some((d) => String(d.day) === picked) ? picked : String(week[0]?.day ?? 1)
   // Con el horario ya cargado, el botón solo vuelve a aparecer si falta una
   // asignatura o alguna conserva el nombre largo.
   const outdated = useMemo(
@@ -114,20 +118,28 @@ export function WeekSchedule() {
           ) : undefined
         }
       />
+      <div className="sm:hidden mb-3">
+        <Segmented
+          label="Día del horario"
+          value={shown}
+          onChange={setPicked}
+          options={week.map(({ day, label }) => ({ value: String(day), label: label.slice(0, 3) }))}
+        />
+      </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 max-w-[1180px]">
-        {week.map(({ label, classes }) => (
-          <Card key={label} flush className="overflow-hidden">
-            <h3 className="px-4 pt-3.5 pb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-ink-3">
+        {week.map(({ day, label, classes }) => (
+          <Card key={label} flush className={cx('overflow-hidden', String(day) !== shown && 'max-sm:hidden')}>
+            <h3 className="px-4 pt-3.5 pb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-sm:hidden">
               {label}
             </h3>
             {classes.length === 0 ? (
-              <p className="px-4 pb-4 text-[0.875rem] text-ink-3">Sin clase</p>
+              <p className="px-4 pb-4 max-sm:pt-4 text-[0.875rem] text-ink-3">Sin clase</p>
             ) : (
               <ul>
                 {classes.map(({ subject, slot }, i) => (
                   <li
                     key={slot.id}
-                    className={cx('flex items-center gap-3 px-4 py-2.5', i > 0 && 'inset-separator-wide')}
+                    className={cx('flex items-center gap-3 px-4 py-2.5 max-sm:py-3', i > 0 && 'inset-separator-wide')}
                   >
                     <span className="w-[5.75rem] shrink-0 text-[0.8125rem] tabular-nums text-ink-3">
                       {slot.start} – {slot.end}
