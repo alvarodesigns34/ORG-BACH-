@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, m as motion } from 'motion/react'
 import { ChevronRight, LayoutGrid, Plus } from 'lucide-react'
 
@@ -22,52 +15,47 @@ interface MobileNavProps {
   badges: Partial<Record<RouteId, number>>
 }
 
-/** Alto de la fila de pestañas, sin contar la zona segura inferior. */
-const ROW_HEIGHT = 54
-/** Margen del indicador en reposo dentro de su pestaña. */
-const REST_INSET_X = 0
-const REST_INSET_Y = 0
-/** Cuánto crece la lente al tocar, respecto a la pestaña. */
-const LENS_GROW_X = 1.3
-const LENS_HEIGHT = 70
-/** Aumento del contenido visto a través de la lente. */
-const LENS_ZOOM = 1.16
-
 interface Tab {
   id: RouteId | 'mas'
   label: string
   icon: NavItem['icon']
 }
 
+/** Un hueco de la barra: una pestaña o el «+», que va en el centro. */
+type Slot = { kind: 'tab'; tab: Tab; index: number } | { kind: 'create' }
+
 /** Secciones de la hoja «Más». Ajustes no está: se abre desde el avatar. */
 const MORE_ITEMS = NAV_ITEMS.filter((i) => !MOBILE_PRIMARY.includes(i.id) && i.id !== 'ajustes')
 /** En el iPad en vertical caben todas: no hace falta «Más». */
 const ALL_ITEMS = NAV_ITEMS.filter((i) => i.id !== 'ajustes')
 
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 /**
- * Barra de pestañas: una cápsula de cristal que flota sobre el contenido, con
- * el botón de crear aparte a su derecha (como la búsqueda en las barras de
- * iOS 26). En el iPhone lleva cuatro secciones y «Más»; en el iPad en
- * vertical, todas.
+ * Barra de pestañas: UNA cápsula de cristal que ocupa todo el ancho, con el
+ * «+» integrado en el centro (Inicio · Tareas · + · Agenda · Más). El «+»
+ * queda bajo el pulgar en las dos manos y la barra se lee como una pieza.
  *
- * Un único elemento hace de indicador y de lente (Liquid Glass):
+ * La pestaña activa la marca una lente (Liquid Glass):
  * - En reposo es una cápsula tenue detrás de la pestaña activa.
- * - Al tocar, crece por encima de la barra, se vuelve una lente con borde
- *   refractado y muestra AUMENTADO lo que tiene debajo (una copia de los
- *   iconos, en azul, escalada alrededor de su centro).
- * - Mientras el dedo se arrastra, la lente lo sigue sin retraso y la pestaña
- *   bajo ella se ilumina; al soltar se asienta con un muelle en la elegida.
+ * - Al tocar, se eleva donde está, viaja a la pestaña tocada estirada en la
+ *   dirección del movimiento y amplía lo que tiene debajo con un borde
+ *   irisado (una copia de la barra, ampliada y con dispersión de color).
+ * - Se arrastra 1:1 con el dedo, se estira con la velocidad, da un toque
+ *   háptico al pasar por cada pestaña y, al soltar, se posa con un muelle.
  *
- * Ajustes no está aquí: se abre desde el avatar, arriba a la derecha.
+ * Fluidez: durante el gesto React NO se vuelve a pintar. La lente se mueve
+ * con variables CSS (--lx, --sx) escritas una vez por fotograma, y solo se
+ * animan `translate` y `scale`, que compone la GPU. La lente no desenfoca lo
+ * de debajo (eso la volvía turbia): es una ventana con una copia nítida.
  *
  * Accesibilidad: son enlaces reales con `aria-current`; con teclado se navega
  * con Tab e Intro. La lente y su copia son decorativas (`aria-hidden`). Con
- * «reducir movimiento» no hay animaciones; con «reducir transparencia», el
- * cristal es opaco.
+ * «reducir movimiento» la lente salta sin animarse; con «reducir
+ * transparencia», el cristal es opaco.
  */
 export function MobileNav({ current, badges }: MobileNavProps) {
   const [sheetOpen, setSheetOpen] = useState(false)
-
   const wide = useMediaQuery('(min-width: 700px)')
 
   const tabs: Tab[] = wide
@@ -79,140 +67,225 @@ export function MobileNav({ current, badges }: MobileNavProps) {
         }),
         { id: 'mas', label: 'Más', icon: LayoutGrid },
       ]
+  // El «+» en el centro: con 4 pestañas, dos a cada lado.
+  const half = Math.ceil(tabs.length / 2)
+  const slots: Slot[] = [
+    ...tabs.slice(0, half).map((tab, index): Slot => ({ kind: 'tab', tab, index })),
+    { kind: 'create' },
+    ...tabs.slice(half).map((tab, i): Slot => ({ kind: 'tab', tab, index: half + i })),
+  ]
+
   // Una sección que no está en la barra se marca en «Más» (salvo Ajustes,
   // que tiene su propio acceso y no marca ninguna pestaña).
   const ownIndex = tabs.findIndex((t) => t.id === current)
   const restIndex = ownIndex >= 0 ? ownIndex : current === 'ajustes' || wide ? -1 : tabs.length - 1
 
-  // --- Geometría ---------------------------------------------------------
-  const row = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    const node = row.current
-    if (!node) return
-    const update = () => setWidth(node.clientWidth)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  const tabW = width / tabs.length
-
-  // --- Gesto -------------------------------------------------------------
-  const [pressing, setPressing] = useState(false)
-  const [dragX, setDragX] = useState<number | null>(null)
-  // Estiramiento por velocidad mientras se arrastra: la lente se alarga en
-  // la dirección del dedo y se adelgaza, como una gota que corre.
-  const [stretch, setStretch] = useState(0)
-  const lastMove = useRef<{ x: number; t: number } | null>(null)
-  const relax = useRef<number | undefined>(undefined)
-  const gesture = useRef<{ id: number; startX: number; moved: boolean; index: number } | null>(null)
+  const bar = useRef<HTMLElement>(null)
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const gesture = useRef<{
+    id: number
+    startX: number
+    moved: boolean
+    x: number
+    v: number
+    t: number
+    over: number
+    down: number
+  } | null>(null)
   /** El último gesto ya navegó: el `click` que lo sigue no debe repetir. */
-  const handledClick = useRef(false)
+  const swallowClick = useRef(false)
+  const frame = useRef(0)
+  const timers = useRef<number[]>([])
+  const later = (ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms))
+  }
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+  }
 
-  const clampX = useCallback(
-    (clientX: number) => {
-      const rect = row.current!.getBoundingClientRect()
-      return Math.min(Math.max(clientX - rect.left, tabW / 2), rect.width - tabW / 2)
-    },
-    [tabW],
-  )
-  const indexAt = useCallback(
-    (x: number) => Math.min(tabs.length - 1, Math.max(0, Math.floor(x / tabW))),
-    [tabW, tabs.length],
-  )
+  const tabEls = () =>
+    Array.from(bar.current?.querySelectorAll<HTMLElement>(':scope > [data-tab]') ?? [])
+  const place = (x: number, stretch = 0, width?: number) => {
+    const el = bar.current
+    if (!el) return
+    el.style.setProperty('--lx', `${x}px`)
+    el.style.setProperty('--sx', String(1 + stretch))
+    if (width) el.style.setProperty('--lw', `${width}px`)
+  }
+  const restOn = (i: number) => {
+    const t = tabEls()[i]
+    if (t) place(t.offsetLeft, 0, t.offsetWidth)
+  }
+  const lensWidth = () => tabEls()[0]?.offsetWidth ?? 64
+
+  // Medidas (la copia ampliada de la lente las necesita) y posición de
+  // reposo. Solo cambian al girar o redimensionar, nunca durante un gesto.
+  useLayoutEffect(() => {
+    const el = bar.current
+    if (!el) return
+    const measure = () => {
+      const w = el.clientWidth
+      const h = el.clientHeight
+      setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }))
+      tabEls().forEach((t) => t.style.setProperty('--tl', `${t.offsetLeft}px`))
+      if (!gesture.current) restOn(Math.max(0, restIndex))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restIndex, wide])
+
+  // Las transiciones se activan tras el primer fotograma: al abrir la app la
+  // lente aparece ya en su sitio, sin venir volando desde la izquierda.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => bar.current?.setAttribute('data-ready', ''))
+    return () => {
+      cancelAnimationFrame(id)
+      clearTimers()
+    }
+  }, [])
+
+  const tabAt = (center: number) => {
+    let best = 0
+    let dist = Infinity
+    tabEls().forEach((t, i) => {
+      const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - center)
+      if (d < dist) {
+        dist = d
+        best = i
+      }
+    })
+    return best
+  }
+  const highlight = (i: number) => tabEls().forEach((t, n) => t.classList.toggle('is-over', n === i))
+  const setPressing = (on: boolean) => bar.current?.classList.toggle('is-pressing', on)
+
+  const follow = (clientX: number, t: number) => {
+    const g = gesture.current
+    const el = bar.current
+    if (!g || !el) return
+    const w = lensWidth()
+    const min = 4
+    const max = el.clientWidth - w - 4
+    const raw = clientX - el.getBoundingClientRect().left - w / 2
+    // En los extremos, resistencia elástica (no un tope seco); al soltar vuelve.
+    const x =
+      raw < min ? min - Math.sqrt(min - raw) * 2.5 : raw > max ? max + Math.sqrt(raw - max) * 2.5 : raw
+    g.v = (x - g.x) / Math.max(8, t - g.t)
+    g.x = x
+    g.t = t
+    const over = tabAt(Math.min(max, Math.max(min, x)) + w / 2)
+    if (over !== g.over) {
+      g.over = over
+      highlight(over)
+      haptic()
+    }
+    cancelAnimationFrame(frame.current)
+    // Se estira con la velocidad: hasta un 12 % (≈1,2 px/ms da un 6 %).
+    frame.current = requestAnimationFrame(() => place(x, Math.min(0.12, (Math.abs(g.v) / 1.2) * 0.06)))
+  }
+
+  /**
+   * Viaje de la lente a una pestaña, como en iOS 26: se eleva donde está,
+   * viaja estirada en la dirección del movimiento y recupera su forma al
+   * llegar. Cuanto más lejos, un poco más larga y más estirada.
+   */
+  const travelTo = (i: number) => {
+    const el = bar.current
+    const t = tabEls()[i]
+    if (!el || !t) return
+    const from = parseFloat(el.style.getPropertyValue('--lx')) || t.offsetLeft
+    const hops = Math.abs(t.offsetLeft - from) / t.offsetWidth
+    el.style.setProperty('--travel', `${Math.round(340 + 40 * Math.min(hops, 4))}ms`)
+    place(t.offsetLeft, Math.min(0.22, 0.07 * hops), t.offsetWidth)
+    later(170 + 25 * Math.min(hops, 4), () => {
+      if (!gesture.current?.moved) place(t.offsetLeft, 0, t.offsetWidth)
+    })
+  }
 
   const select = (index: number) => {
     const tab = tabs[index]
     if (!tab) return
-    if (tab.id === 'mas') {
-      setSheetOpen(true)
-      return
-    }
-    if (tab.id !== current) window.location.hash = hrefFor(tab.id).slice(1)
+    if (tab.id === 'mas') setSheetOpen(true)
+    else if (tab.id !== current) window.location.hash = hrefFor(tab.id).slice(1)
     // Tocar la pestaña en la que ya estás sube al principio, como en iOS.
     else window.scrollTo({ top: 0, behavior: scrollBehavior() })
   }
 
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !tabW) return
-    const x = clampX(event.clientX)
-    gesture.current = {
-      id: event.pointerId,
-      startX: event.clientX,
-      moved: false,
-      index: indexAt(x),
-    }
-    event.currentTarget.setPointerCapture(event.pointerId)
-    setPressing(true)
-    setDragX(x)
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    // El «+» lleva su propio gesto (tocar = apuntar, mantener = menú).
+    if ((e.target as HTMLElement).closest('[data-create]')) return
+    const el = bar.current!
+    const w = lensWidth()
+    const x = Math.min(
+      el.clientWidth - w - 4,
+      Math.max(4, e.clientX - el.getBoundingClientRect().left - w / 2),
+    )
+    clearTimers()
+    const over = tabAt(x + w / 2)
+    gesture.current = { id: e.pointerId, startX: e.clientX, moved: false, x, v: 0, t: e.timeStamp, over, down: performance.now() }
+    el.setPointerCapture(e.pointerId)
+    setPressing(true) // primero se eleva donde está…
+    highlight(over)
+    if (over !== restIndex) haptic()
+    later(40, () => {
+      if (gesture.current && !gesture.current.moved) travelTo(over) // …y luego viaja
+    })
   }
 
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const g = gesture.current
-    if (!g || g.id !== event.pointerId) return
-    if (!g.moved && Math.abs(event.clientX - g.startX) > 6) g.moved = true
-    const x = clampX(event.clientX)
-    const index = indexAt(x)
-    if (index !== g.index) {
-      g.index = index
-      haptic()
+    if (!g || e.pointerId !== g.id) return
+    if (!g.moved && Math.abs(e.clientX - g.startX) > 4) {
+      g.moved = true
+      clearTimers()
+      bar.current?.classList.add('is-dragging')
     }
-    const now = performance.now()
-    const prev = lastMove.current
-    if (prev && now > prev.t) {
-      const v = Math.abs(x - prev.x) / (now - prev.t) // px/ms
-      setStretch((s) => s * 0.5 + Math.min(1, v / 2.2) * 0.5)
-    }
-    lastMove.current = { x, t: now }
-    window.clearTimeout(relax.current)
-    relax.current = window.setTimeout(() => setStretch(0), 70)
-    setDragX(x)
+    if (g.moved) follow(e.clientX, e.timeStamp)
   }
 
-  const finish = (commit: boolean) => {
+  const finish = (go: boolean) => {
     const g = gesture.current
     gesture.current = null
-    lastMove.current = null
-    setStretch(0)
-    setPressing(false)
-    setDragX(null)
-    if (g && commit) {
-      handledClick.current = true
-      if (tabs[g.index]?.id !== current) haptic()
-      select(g.index)
-      // El `click` llega justo después del `pointerup`; pasado ese momento,
-      // un clic de teclado debe volver a funcionar.
-      setTimeout(() => (handledClick.current = false), 400)
+    cancelAnimationFrame(frame.current)
+    bar.current?.classList.remove('is-dragging')
+    highlight(-1)
+    if (!g) {
+      setPressing(false)
+      return
     }
+    swallowClick.current = true
+    window.setTimeout(() => (swallowClick.current = false), 400)
+    const target = go ? g.over : restIndex
+    const goesToSheet = tabs[target]?.id === 'mas'
+    // «Más» abre una hoja: la lente vuelve a su sitio, no se queda en «Más».
+    const settleOn = goesToSheet ? restIndex : target
+    if (g.moved || !go || goesToSheet) {
+      if (settleOn >= 0) restOn(settleOn)
+    } else if (target !== restIndex && performance.now() - g.down < 40) {
+      clearTimers()
+      travelTo(target) // toque muy corto: no le dio tiempo a salir
+    }
+    // La lente sigue elevada mientras viaja y se posa unos 400 ms después
+    // del toque; tras arrastrar, se posa al momento.
+    const elapsed = performance.now() - g.down
+    if (go && !g.moved && target !== restIndex && !goesToSheet && !reduceMotion())
+      later(Math.max(120, 420 - elapsed), () => setPressing(false))
+    else setPressing(false)
+    if (!go) return
+    if (target !== restIndex && !goesToSheet) haptic()
+    // El contenido cambia cuando la lente casi ha llegado (~140 ms tras el
+    // toque): así el cambio de pantalla no frena la animación.
+    later(goesToSheet ? 0 : Math.max(0, 140 - elapsed), () => select(target))
   }
 
-  // Cambiar de sección desde fuera (enlace, atajo) mueve el indicador solo.
-  useEffect(() => {
-    if (!pressing) setDragX(null)
-  }, [current, pressing])
-
-  // --- Posición y forma de la lente ---------------------------------------
-  const resting = restIndex >= 0
-  const restCenter = ((resting ? restIndex : 0) + 0.5) * tabW
-  const centerX = dragX ?? restCenter
-  const visualIndex = pressing && dragX !== null ? indexAt(dragX) : restIndex
-  const lensW = pressing ? tabW * LENS_GROW_X : Math.max(0, tabW - REST_INSET_X * 2)
-  const lensH = pressing ? LENS_HEIGHT : ROW_HEIGHT - REST_INSET_Y * 2
-
-  const lensStyle: CSSProperties = {
-    width: lensW,
-    height: lensH,
-    transform: `translate3d(${centerX - lensW / 2}px, -50%, 0)`,
-    scale: `${1 + stretch * 0.28} ${1 - stretch * 0.16}`,
-    opacity: pressing || resting ? 1 : 0,
-    // Mientras se arrastra, la lente va pegada al dedo: sin transición en la
-    // posición, pero sí en el tamaño. Al soltar, todo vuelve con muelle.
-    transitionProperty:
-      dragX !== null && pressing
-        ? 'width, height, scale, background-color, box-shadow, opacity'
-        : 'transform, width, height, scale, background-color, box-shadow, opacity',
-  }
+  const faces = tabs.map((tab) => (
+    <TabFace tab={tab} count={tab.id !== 'mas' ? badges[tab.id] : undefined} />
+  ))
 
   return (
     <>
@@ -221,117 +294,104 @@ export function MobileNav({ current, badges }: MobileNavProps) {
 
       <div
         className={cx(
-          'app-tabbar lg:hidden fixed inset-x-0 z-30 flex items-end justify-center gap-2.5 pointer-events-none',
-          'bottom-[max(0.75rem,env(safe-area-inset-bottom))]',
+          'app-tabbar lg:hidden fixed inset-x-0 z-30 flex justify-center pointer-events-none',
+          'bottom-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]',
           'pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]',
         )}
       >
         <nav
+          ref={bar}
           aria-label="Secciones"
-          className="liquid pointer-events-auto flex-1 min-w-0 max-w-[430px] md:max-w-[740px] rounded-full p-1"
+          className="tabbar pointer-events-auto w-full max-w-[460px] md:max-w-[760px]"
+          style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={() => finish(true)}
+          onPointerCancel={() => finish(false)}
+          onLostPointerCapture={() => gesture.current && finish(false)}
         >
-          <div
-            ref={row}
-            className="relative z-[2] touch-none select-none"
-            style={{ height: ROW_HEIGHT }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={() => finish(true)}
-            onPointerCancel={() => finish(false)}
-            onLostPointerCapture={() => gesture.current && finish(false)}
+          {/* La lente: una ventana con una copia de la barra, ampliada. Crece
+              más que su contenido: dentro, la barra se ve ampliada solo un
+              poco, como a través de una gota de cristal. */}
+          <span
+            aria-hidden
+            className={cx('tabbar-lens', restIndex < 0 && 'is-hidden')}
           >
-            {/* --- Pestañas reales (accesibles) --- */}
-            <ul
-              className="relative z-[1] grid h-full"
-              style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
-            >
-              {tabs.map((tab, index) => {
-                const lit = index === visualIndex
-                const isCurrent = index === restIndex
-                const count = tab.id !== 'mas' ? badges[tab.id] : undefined
-                const body = <TabFace tab={tab} lit={lit} count={count} />
-                return (
-                  <li key={tab.id} className="min-w-0">
-                    {tab.id === 'mas' ? (
-                      <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-expanded={sheetOpen}
-                        aria-current={isCurrent ? 'page' : undefined}
-                        onClick={(e) => {
-                          if (handledClick.current) {
-                            e.preventDefault()
-                            return
-                          }
-                          setSheetOpen(true)
-                        }}
-                        className="w-full h-full rounded-full"
-                      >
-                        {body}
-                      </button>
-                    ) : (
-                      <a
-                        href={hrefFor(tab.id)}
-                        aria-label={tab.id === 'calendario' ? 'Calendario' : undefined}
-                        aria-current={isCurrent ? 'page' : undefined}
-                        draggable={false}
-                        onClick={(e) => {
-                          if (handledClick.current) e.preventDefault()
-                          else if (isCurrent) {
-                            e.preventDefault()
-                            window.scrollTo({ top: 0, behavior: scrollBehavior() })
-                          }
-                        }}
-                        className="block h-full rounded-full"
-                      >
-                        {body}
-                      </a>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-
-            {/* --- Indicador / lente --- */}
-            {tabW > 0 && (
-              <div
-                aria-hidden
-                className={cx(
-                  'absolute left-0 top-1/2 z-[2] rounded-full overflow-hidden pointer-events-none',
-                  'duration-[520ms] ease-[var(--spring)]',
-                  pressing ? 'lens' : 'tab-pill-rest',
-                )}
-                style={lensStyle}
-              >
-                {/* Copia aumentada de las pestañas, centrada en la lente. */}
-                <div
-                  className="absolute left-1/2 top-1/2 size-0 transition-[transform,opacity] duration-[520ms] ease-[var(--spring)]"
-                  style={{
-                    transform: `scale(${pressing ? LENS_ZOOM : 1})`,
-                    opacity: pressing ? 1 : 0,
-                  }}
-                >
-                  <div
-                    className="absolute grid text-accent"
+            {(['center', 'edge', 'edge red', 'edge blue'] as const).map((layer) => (
+              <span key={layer} className={`tabbar-lens-mag ${layer}`}>
+                {size && (
+                  <span
+                    className="tabbar-lens-row"
                     style={{
-                      width,
-                      height: ROW_HEIGHT,
-                      left: -centerX,
-                      top: -ROW_HEIGHT / 2,
-                      gridTemplateColumns: `repeat(${tabs.length}, 1fr)`,
+                      width: size.w,
+                      height: size.h,
+                      gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))`,
                     }}
                   >
-                    {tabs.map((tab) => (
-                      <TabFace key={tab.id} tab={tab} lit forceColor />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </nav>
+                    {slots.map((slot) =>
+                      slot.kind === 'create' ? (
+                        // El «+» flota por encima de la lente: la copia deja su hueco.
+                        <span key="create" />
+                      ) : (
+                        <span key={slot.tab.id} className="tabbar-tab">
+                          {faces[slot.index]}
+                        </span>
+                      ),
+                    )}
+                  </span>
+                )}
+              </span>
+            ))}
+          </span>
 
-        <CreateButton />
+          {slots.map((slot) => {
+            if (slot.kind === 'create') return <CreateButton key="create" />
+            const { tab, index } = slot
+            const isCurrent = index === restIndex
+            const face = <Fragment>{faces[index]}</Fragment>
+            return tab.id === 'mas' ? (
+              <button
+                key={tab.id}
+                data-tab=""
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={sheetOpen}
+                aria-current={isCurrent ? 'page' : undefined}
+                className="tabbar-tab"
+                onClick={(e) => {
+                  if (swallowClick.current) {
+                    e.preventDefault()
+                    return
+                  }
+                  setSheetOpen(true)
+                }}
+              >
+                {face}
+              </button>
+            ) : (
+              <a
+                key={tab.id}
+                data-tab=""
+                href={hrefFor(tab.id)}
+                aria-label={tab.id === 'calendario' ? 'Calendario' : undefined}
+                aria-current={isCurrent ? 'page' : undefined}
+                draggable={false}
+                className="tabbar-tab"
+                onClick={(e) => {
+                  // El gesto ya se ocupó (tocar o arrastrar); el clic de
+                  // teclado sí navega.
+                  if (swallowClick.current) e.preventDefault()
+                  else if (isCurrent) {
+                    e.preventDefault()
+                    window.scrollTo({ top: 0, behavior: scrollBehavior() })
+                  }
+                }}
+              >
+                {face}
+              </a>
+            )
+          })}
+        </nav>
       </div>
 
       <MoreSheet open={sheetOpen} onClose={() => setSheetOpen(false)} current={current} />
@@ -340,9 +400,10 @@ export function MobileNav({ current, badges }: MobileNavProps) {
 }
 
 /**
- * Botón de crear: un círculo de cristal teñido junto a la barra. Al tocarlo,
- * el «+» gira a «×» y del propio botón sale un menú con lo que se puede
- * apuntar. Todo con el mismo muelle, para que se lea como una sola pieza.
+ * Botón de crear: un disco de cristal teñido en el centro de la barra. Tocar
+ * abre «Apuntar»; mantener (o flecha arriba) gira el «+» a «×» y despliega
+ * hacia arriba el menú completo. Todo con el mismo muelle, para que se lea
+ * como una sola pieza.
  */
 function CreateButton() {
   const { openCreate, openAssistant, openQuickCapture, hasSubjects } = useChrome()
@@ -388,7 +449,7 @@ function CreateButton() {
   }, [open])
 
   return (
-    <div className="relative pointer-events-auto shrink-0">
+    <div data-create="" className="relative z-[4] grid place-items-center min-w-0">
       <AnimatePresence>
         {open && (
           <>
@@ -408,7 +469,7 @@ function CreateButton() {
               key="menu"
               role="menu"
               aria-label="Crear"
-              className="liquid absolute right-0 bottom-[calc(100%+0.75rem)] w-[13.5rem] rounded-[28px] p-1.5 origin-bottom-right"
+              className="liquid absolute left-1/2 -ml-[6.75rem] bottom-[calc(100%+1rem)] w-[13.5rem] rounded-[28px] p-1.5 origin-bottom"
               initial={{ opacity: 0, scale: 0.4, y: 24 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.6, y: 16, transition: exitFast }}
@@ -421,8 +482,8 @@ function CreateButton() {
                     key={item.kind}
                     role="none"
                     className="relative z-[2]"
-                    initial={{ opacity: 0, x: 14 }}
-                    animate={{ opacity: 1, x: 0 }}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ ...spring.snappy, delay: 0.03 * (CREATE_ITEMS.length - index) }}
                   >
                     <button
@@ -459,8 +520,8 @@ function CreateButton() {
               <motion.li
                 role="none"
                 className="relative z-[2] mt-1 pt-1 border-t border-hairline"
-                initial={{ opacity: 0, x: 14 }}
-                animate={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={spring.snappy}
               >
                 <button
@@ -533,67 +594,39 @@ function CreateButton() {
           openQuickCapture()
         }}
         transition={spring.snappy}
-        className="glass-tinted liquid relative grid place-items-center rounded-full text-white"
-        style={{
-          width: ROW_HEIGHT + 8,
-          height: ROW_HEIGHT + 8,
-        }}
+        className="tabbar-plus glass-tinted relative grid place-items-center size-12 rounded-full text-white touch-manipulation"
       >
         <motion.span
           className="relative z-[2] grid place-items-center"
           animate={{ rotate: open ? 135 : 0 }}
           transition={spring.bouncy}
         >
-          <Plus className="size-[26px]" strokeWidth={2.4} />
+          <Plus className="size-[24px]" strokeWidth={2.5} />
         </motion.span>
       </motion.button>
     </div>
   )
 }
 
-function TabFace({
-  tab,
-  lit,
-  count,
-  forceColor,
-}: {
-  tab: Tab
-  lit: boolean
-  count?: number
-  /** Dentro de la lente todo se pinta del color de acento. */
-  forceColor?: boolean
-}) {
+function TabFace({ tab, count }: { tab: Tab; count?: number }) {
   const Icon = tab.icon
   return (
-    <span
-      className={cx(
-        'flex flex-col items-center justify-center gap-[3px] h-full px-0.5',
-        'text-[0.625rem] font-semibold leading-none tracking-[-0.005em]',
-        'transition-colors duration-200',
-        forceColor ? '' : lit ? 'text-accent' : 'text-ink-2',
-      )}
-    >
-      <span
-        className={cx(
-          'relative transition-transform duration-300 ease-[var(--spring)]',
-          lit && !forceColor && 'scale-[1.06]',
-        )}
-      >
-        <Icon className="size-[23px]" strokeWidth={lit ? 2.3 : 1.85} />
+    <span className="tabbar-face">
+      <span className="tabbar-icon">
+        <Icon className="size-[23px]" strokeWidth={2} />
         {count !== undefined && count > 0 && (
-          <span
-            className={cx(
-              'absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full',
-              'text-[0.625rem] font-bold tabular-nums leading-[18px] text-center',
-              'bg-danger text-white ring-2 ring-[var(--c-surface)] shadow-[0_2px_6px_color-mix(in_srgb,var(--c-danger)_45%,transparent)]',
-            )}
-          >
-            {count > 99 ? '99+' : count}
-          </span>
+          <span className="tabbar-badge">{count > 99 ? '99+' : count}</span>
         )}
       </span>
-      <span className="truncate max-w-full">
-        {tab.id === 'calendario' ? <><span className="sm:hidden">Agenda</span><span className="hidden sm:inline">Calendario</span></> : tab.label}
+      <span className="tabbar-label">
+        {tab.id === 'calendario' ? (
+          <>
+            <span className="sm:hidden">Agenda</span>
+            <span className="hidden sm:inline">Calendario</span>
+          </>
+        ) : (
+          tab.label
+        )}
       </span>
     </span>
   )

@@ -371,7 +371,7 @@ export function TasksView() {
 
             {/* Filtros como píldoras en una fila que se desliza: apilados,
                 ocupaban media pantalla del móvil antes de la primera tarea. */}
-            <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar max-sm:-mr-5 max-sm:pr-5 py-1">
+            <div className="scroll-fade-x flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar max-sm:-mr-5 max-sm:pr-5 py-1">
               <Select
                 aria-label="Filtrar por asignatura"
                 value={filters.subjectId ?? ''}

@@ -368,6 +368,7 @@ export function Segmented<T extends string>({
       ref={track}
       role="radiogroup"
       aria-label={label}
+      data-size={size}
       className={cx(
         // Sin relleno vertical: cada opción ocupa todo el alto de la píldora y la
         // zona táctil llega a 44 px; la lente sigue 3 px por dentro.

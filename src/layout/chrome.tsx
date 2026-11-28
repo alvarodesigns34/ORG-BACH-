@@ -286,7 +286,7 @@ export function TopBar({
             )}
           </AnimatePresence>
 
-          <ChromeActions className="chrome-controls pointer-events-auto" compact={collapsed} />
+          <ChromeActions className="chrome-controls pointer-events-auto" compact={collapsed} grouped />
         </div>
       </div>
     </>,
@@ -439,12 +439,51 @@ export function AssistantIcon({ className }: { className?: string }) {
 export function ChromeActions({
   className,
   compact,
+  grouped,
 }: {
   className?: string
   /** Solo el icono (el título pequeño está a la vista). */
   compact?: boolean
+  /**
+   * iPhone: buscar y asistente comparten UNA cápsula de cristal, como los
+   * grupos de botones de las barras de iOS 26, y el avatar va a su lado.
+   */
+  grouped?: boolean
 }) {
   const { openAssistant, openSearch } = useChrome()
+  if (grouped)
+    return (
+      <div className={cx('flex items-center gap-2', className)}>
+        <div className="liquid relative flex items-center h-11 rounded-full">
+          <button
+            type="button"
+            data-liquid=""
+            onClick={() => {
+              haptic()
+              openSearch()
+            }}
+            aria-label="Buscar en Órbita"
+            className="pressable relative z-[2] grid place-items-center w-11 h-11 rounded-full text-ink"
+          >
+            <Search className="size-[19px]" strokeWidth={2.2} />
+          </button>
+          <span aria-hidden className="relative z-[2] w-px h-5 bg-hairline" />
+          <button
+            type="button"
+            data-liquid=""
+            onClick={() => {
+              haptic()
+              openAssistant()
+            }}
+            aria-label="Asistente: escribe o habla"
+            className="pressable relative z-[2] grid place-items-center w-11 h-11 rounded-full text-accent"
+          >
+            <AssistantIcon className="size-[20px]" />
+          </button>
+        </div>
+        <AccountAvatar size={44} />
+      </div>
+    )
   return (
     <div className={cx('flex items-center gap-2', className)}>
       <button
