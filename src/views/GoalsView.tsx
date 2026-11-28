@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Check, Plus, Target } from 'lucide-react'
 
-import { KIND_LABEL, SCOPE_LABEL } from '@/domain/goals'
+import { KIND_LABEL, scopeLabel as scopeName } from '@/domain/goals'
 import { colorVar } from '@/domain/palette'
 import { termName, type Goal } from '@/domain/types'
 import { useGoalsProgress, useSubjectMap } from '@/state/selectors'
+import { useSettings } from '@/state/StoreProvider'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { GoalEditor } from '@/features/goals/GoalEditor'
 import { Button, Card, EmptyState, cx } from '@/ui/primitives'
 
 export function GoalsView() {
   const subjects = useSubjectMap()
+  const settings = useSettings()
   const withProgress = useGoalsProgress()
   const goals = withProgress.map((entry) => entry.goal)
 
@@ -59,8 +61,8 @@ export function GoalsView() {
             const subject = goal.subjectId ? subjects.get(goal.subjectId) : undefined
             const scopeLabel =
               goal.kind === 'media' && goal.scope === 'trimestral' && goal.term
-                ? termName(goal.term)
-                : SCOPE_LABEL[goal.scope]
+                ? termName(goal.term, settings.periodScheme)
+                : scopeName(goal.scope, settings.periodScheme)
 
             return (
               <button

@@ -44,6 +44,8 @@ export function gradeTimeline(
   scale: GradeScale,
   mode: AverageMode,
   term: TermId | 'todas' = 'todas',
+  /** Periodos del curso, para la nota del curso completo (ver `subjectResult`). */
+  periods?: readonly TermId[],
 ): TimelinePoint[] {
   const relevant = grades.filter((g) => term === 'todas' || g.term === term)
   if (relevant.length === 0) return []
@@ -55,7 +57,7 @@ export function gradeTimeline(
       const upTo = relevant.filter((g) => g.date <= date)
       const results = new Map<ID, SubjectResult>()
       for (const subject of subjects) {
-        results.set(subject.id, subjectResult(subject, upTo, scale, term))
+        results.set(subject.id, subjectResult(subject, upTo, scale, term, periods))
       }
       const average = globalAverage(subjects, results, mode)
       return average === null ? null : { date, average, count: upTo.length }

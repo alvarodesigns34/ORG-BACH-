@@ -4,9 +4,9 @@ import { CircleCheck, ClipboardPen, Link2Off, Trash2 } from 'lucide-react'
 import { today as todayISO } from '@/domain/dates'
 import { formatGrade } from '@/domain/grades'
 import { parseDecimal, toDecimalInput } from '@/domain/number'
-import { TERMS, type Exam, type TermId } from '@/domain/types'
+import { periodLabel, type Exam, type TermId } from '@/domain/types'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
-import { useSubjects } from '@/state/selectors'
+import { usePeriods, useSubjects } from '@/state/selectors'
 import { GradeEditor } from '@/features/grades/GradeEditor'
 import { Field, FormGroup, FormRow, Input, NumberInput, Select, Textarea } from '@/ui/fields'
 import { ConfirmDialog, Modal } from '@/ui/Modal'
@@ -34,6 +34,7 @@ export function ExamEditor({ open, onClose, exam, defaults }: ExamEditorProps) {
   const { data } = useStore()
   const subjects = useSubjects()
   const settings = useSettings()
+  const { periods, scheme: periodScheme } = usePeriods()
 
   const [form, setForm] = useState<FormState>(() => toForm(exam, defaults, settings.activeTerm))
   const [errors, setErrors] = useState<{ subjectId?: string; title?: string; date?: string }>({})
@@ -250,22 +251,24 @@ export function ExamEditor({ open, onClose, exam, defaults }: ExamEditorProps) {
                 />
               )}
             </FormRow>
-            <FormRow label="Evaluación">
-              {({ id }) => (
-                <Select
-                  id={id}
-                  variant="row"
-                  value={form.term}
-                  onChange={(e) => set('term', e.target.value as TermId)}
-                >
-                  {TERMS.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </FormRow>
+            {(periods.length > 1 || periods[0]?.id !== form.term) && (
+              <FormRow label={periodLabel(periodScheme)}>
+                {({ id }) => (
+                  <Select
+                    id={id}
+                    variant="row"
+                    value={form.term}
+                    onChange={(e) => set('term', e.target.value as TermId)}
+                  >
+                    {periods.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </FormRow>
+            )}
             <FormRow label="Peso">
               {({ id }) => (
                 <NumberInput

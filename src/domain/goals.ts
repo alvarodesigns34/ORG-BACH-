@@ -22,9 +22,11 @@ import type {
   GradeScale,
   ID,
   Subject,
+  PeriodScheme,
   Task,
   TermId,
 } from './types.ts'
+import { thisPeriod } from './types.ts'
 
 export interface GoalContext {
   tasks: Task[]
@@ -85,6 +87,23 @@ export const SCOPE_LABEL: Record<GoalScope, string> = {
   semanal: 'Esta semana',
   trimestral: 'Esta evaluación',
   anual: 'Este curso',
+}
+
+/** Nombre del alcance con el vocabulario del curso: «Este cuatrimestre». */
+export function scopeLabel(scope: GoalScope, scheme?: PeriodScheme): string {
+  if (scope !== 'trimestral') return SCOPE_LABEL[scope]
+  const text = thisPeriod(scheme)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/**
+ * Alcances que tienen sentido para un tipo de objetivo. Con el curso entero
+ * como único periodo, «este periodo» y «este curso» son lo mismo: se ofrece
+ * solo el segundo (un objetivo ya guardado como trimestral sigue midiéndose).
+ */
+export function scopesFor(kind: GoalKind, scheme?: PeriodScheme): GoalScope[] {
+  const scopes = SCOPES_BY_KIND[kind]
+  return scheme === 'anual' ? scopes.filter((s) => s !== 'trimestral') : scopes
 }
 
 export const KIND_LABEL: Record<GoalKind, string> = {
@@ -221,15 +240,21 @@ function formatNumber(value: number): string {
 }
 
 /** Sugerencia de título al crear, para no dejar el campo en blanco. */
-export function suggestTitle(kind: GoalKind, scope: GoalScope, target: number, subject?: Subject): string {
+export function suggestTitle(
+  kind: GoalKind,
+  scope: GoalScope,
+  target: number,
+  subject?: Subject,
+  scheme?: PeriodScheme,
+): string {
   const where = subject ? ` en ${subject.name}` : ''
   switch (kind) {
     case 'media':
       return `Conseguir una media de ${target.toLocaleString('es-ES')}${where}`
     case 'tareas':
-      return `Completar ${target} tareas${where} · ${SCOPE_LABEL[scope].toLowerCase()}`
+      return `Completar ${target} tareas${where} · ${scopeLabel(scope, scheme).toLowerCase()}`
     case 'estudio':
-      return `Estudiar ${formatFlightTime(target)}${where} · ${SCOPE_LABEL[scope].toLowerCase()}`
+      return `Estudiar ${formatFlightTime(target)}${where} · ${scopeLabel(scope, scheme).toLowerCase()}`
     default:
       return ''
   }

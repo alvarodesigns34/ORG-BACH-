@@ -14,7 +14,8 @@ import { goalProgress, type GoalContext, type GoalProgress } from '../domain/goa
 import { daysUntil, startOfWeek, toDay } from '../domain/dates.ts'
 import { globalAverage, subjectResult, type SubjectResult } from '../domain/grades.ts'
 import { bucketOf, isOverdue, sortTasks } from '../domain/tasks.ts'
-import type { DateISO, Exam, Goal, ID, Subject, Task, TermId } from '../domain/types.ts'
+import type { DateISO, Exam, Goal, ID, Period, PeriodScheme, Subject, Task, TermId } from '../domain/types.ts'
+import { periodsInUse, schemeInfo } from '../domain/types.ts'
 import { useStore } from './StoreProvider'
 
 // ---------------------------------------------------------------------------
@@ -85,17 +86,53 @@ export function useSubject(id: ID | undefined): Subject | undefined {
 // Notas
 // ---------------------------------------------------------------------------
 
+/**
+ * Periodos del curso que se enseñan: los del esquema elegido en Ajustes más
+ * cualquier otro que ya tenga notas o exámenes guardados.
+ */
+export function usePeriods(): { scheme: PeriodScheme; periods: Period[]; ids: TermId[] } {
+  const { data } = useStore()
+  const scheme = data.settings.periodScheme
+  const { grades, exams } = data
+  return useMemo(() => {
+    const used = new Set<TermId>()
+    for (const g of grades) used.add(g.term)
+    for (const e of exams) used.add(e.term)
+    const periods = periodsInUse(scheme, used)
+    return { scheme, periods, ids: periods.map((p) => p.id) }
+  }, [scheme, grades, exams])
+}
+
+/**
+ * Opciones de los selectores de periodo (Notas, Exámenes, Estadísticas…):
+ * cada periodo en uso y, si hay más de uno, el curso completo. Con un único
+ * periodo no hace falta elegir y el selector se oculta (`options.length < 2`).
+ */
+export function usePeriodOptions(): { value: TermId | 'todas'; label: string }[] {
+  const { periods } = usePeriods()
+  return useMemo(() => {
+    const options: { value: TermId | 'todas'; label: string }[] = periods.map((p) => ({
+      value: p.id,
+      label: p.short,
+    }))
+    if (periods.length > 1) options.push({ value: 'todas', label: 'Curso' })
+    return options
+  }, [periods])
+}
+
 /** Resultado de cada asignatura en la evaluación pedida. */
 export function useSubjectResults(term: TermId | 'todas'): Map<ID, SubjectResult> {
   const { data } = useStore()
   const { subjects, grades, settings } = data
+  const scheme = settings.periodScheme
   return useMemo(() => {
+    const ids = schemeInfo(scheme).periods.map((p) => p.id)
     const map = new Map<ID, SubjectResult>()
     for (const subject of subjects) {
-      map.set(subject.id, subjectResult(subject, grades, settings.gradeScale, term))
+      map.set(subject.id, subjectResult(subject, grades, settings.gradeScale, term, ids))
     }
     return map
-  }, [subjects, grades, settings.gradeScale, term])
+  }, [subjects, grades, settings.gradeScale, term, scheme])
 }
 
 export function useGlobalAverage(term: TermId | 'todas'): number | null {
@@ -107,9 +144,10 @@ export function useGlobalAverage(term: TermId | 'todas'): number | null {
   )
 }
 
-/** Media de cada evaluación más la nota final del curso. */
+/** Media de cada periodo en uso más la nota final del curso. */
 export function useTermAverages(): { term: TermId | 'final'; average: number | null }[] {
   const { data } = useStore()
+  const { ids } = usePeriods()
   const t1 = useSubjectResults('T1')
   const t2 = useSubjectResults('T2')
   const t3 = useSubjectResults('T3')
@@ -117,13 +155,15 @@ export function useTermAverages(): { term: TermId | 'final'; average: number | n
 
   return useMemo(() => {
     const mode = data.settings.averageMode
-    return [
-      { term: 'T1' as const, average: globalAverage(data.subjects, t1, mode) },
-      { term: 'T2' as const, average: globalAverage(data.subjects, t2, mode) },
-      { term: 'T3' as const, average: globalAverage(data.subjects, t3, mode) },
-      { term: 'final' as const, average: globalAverage(data.subjects, all, mode) },
-    ]
-  }, [data.subjects, data.settings.averageMode, t1, t2, t3, all])
+    const byTerm = { T1: t1, T2: t2, T3: t3 }
+    const rows: { term: TermId | 'final'; average: number | null }[] = ids.map((term) => ({
+      term,
+      average: globalAverage(data.subjects, byTerm[term], mode),
+    }))
+    // Con un solo periodo, su media ya es la del curso: no se repite.
+    if (ids.length > 1) rows.push({ term: 'final', average: globalAverage(data.subjects, all, mode) })
+    return rows
+  }, [data.subjects, data.settings.averageMode, ids, t1, t2, t3, all])
 }
 
 // ---------------------------------------------------------------------------

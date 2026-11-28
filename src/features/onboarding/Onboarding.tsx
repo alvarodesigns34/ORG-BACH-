@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react'
 
 import { LEVELS, levelOf, type CatalogSubject, type StudyLevel } from '@/data/defaults'
 import { nextColor } from '@/domain/palette'
-import type { SubjectColor } from '@/domain/types'
+import { PERIOD_SCHEMES, type PeriodScheme, type SubjectColor } from '@/domain/types'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
 import { SnapshotsSheet } from '@/features/backup/Backups'
 import { listSnapshots } from '@/storage/snapshots'
@@ -37,6 +37,10 @@ export function Onboarding() {
   const [course, setCourse] = useState(settings.course)
   const [level, setLevel] = useState<StudyLevel | null>(() => levelOf(settings.course))
   const levelInfo = LEVELS.find((l) => l.id === level) ?? null
+  // Cómo se divide el curso. Sigue a la etapa (la universidad va por
+  // cuatrimestres) hasta que el alumno elige otro a mano.
+  const [scheme, setScheme] = useState<PeriodScheme>(settings.periodScheme)
+  const [schemeTouched, setSchemeTouched] = useState(false)
   const catalog = levelInfo?.catalog ?? []
   const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
@@ -131,6 +135,7 @@ export function Onboarding() {
       patch: {
         userName: name.trim(),
         course: course.trim(),
+        periodScheme: scheme,
         onboarded: true,
       },
     })
@@ -218,6 +223,7 @@ export function Onboarding() {
                               setLevel(l.id)
                               // Las asignaturas marcadas de otra etapa no aplican.
                               setPicked(new Set())
+                              if (!schemeTouched) setScheme(defaultSchemeFor(l.id))
                             }}
                             className={cx(
                               'pressable inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[0.875rem] transition-colors',
@@ -228,6 +234,42 @@ export function Onboarding() {
                           >
                             {active && <Check className="size-3.5" strokeWidth={3} />}
                             {l.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[0.875rem] font-medium text-ink-2 mb-2">¿Cómo se divide tu curso?</p>
+                    <div
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[14px] bg-fill"
+                      role="radiogroup"
+                      aria-label="Periodos del curso"
+                    >
+                      {PERIOD_SCHEMES.map((option) => {
+                        const active = scheme === option.id
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              setScheme(option.id)
+                              setSchemeTouched(true)
+                            }}
+                            className={cx(
+                              'pressable flex flex-col items-center justify-center gap-0.5 h-12 rounded-[10px] transition-[background-color,color,box-shadow] duration-200',
+                              active
+                                ? 'bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.12)] text-ink'
+                                : 'text-ink-3 hover:text-ink-2',
+                            )}
+                          >
+                            <span className="text-[0.8125rem] font-semibold leading-none">{option.label}</span>
+                            <span className="text-[0.6875rem] leading-none tabular-nums">
+                              {option.periods.length === 1 ? 'Un periodo' : `${option.periods.length} periodos`}
+                            </span>
                           </button>
                         )
                       })}
@@ -446,6 +488,11 @@ export function Onboarding() {
       </Modal>
     </>
   )
+}
+
+/** Esquema de periodos más habitual en cada etapa. */
+function defaultSchemeFor(level: StudyLevel): PeriodScheme {
+  return level === 'universidad' ? 'cuatrimestres' : 'trimestres'
 }
 
 function StepDots({ step }: { step: Step }) {

@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 
-import { KIND_LABEL, SCOPES_BY_KIND, SCOPE_LABEL, suggestTitle } from '@/domain/goals'
+import { KIND_LABEL, scopeLabel, scopesFor, suggestTitle } from '@/domain/goals'
 import { parseDecimal, parseDecimalOr, toDecimalInput } from '@/domain/number'
 import {
-  TERMS,
-  termName,
+  termWithArticle,
   type Goal,
   type GoalKind,
   type GoalScope,
   type TermId,
 } from '@/domain/types'
 import { useDispatch, useSettings } from '@/state/StoreProvider'
-import { useSubjects } from '@/state/selectors'
+import { usePeriods, useSubjects } from '@/state/selectors'
 import { Field, Input, NumberInput, Select } from '@/ui/fields'
 import { ConfirmDialog, Modal } from '@/ui/Modal'
 import { Button } from '@/ui/primitives'
@@ -35,6 +34,7 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
   const dispatch = useDispatch()
   const settings = useSettings()
   const subjects = useSubjects()
+  const { periods } = usePeriods()
 
   const [kind, setKind] = useState<GoalKind>('media')
   const [scope, setScope] = useState<GoalScope>('trimestral')
@@ -63,7 +63,12 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
 
   // Al cambiar de tipo, el alcance anterior puede dejar de tener sentido:
   // una media no se mide «hoy».
-  const allowedScopes = SCOPES_BY_KIND[kind]
+  const scheme = settings.periodScheme
+  const allowedScopes = useMemo(() => {
+    const scopes = scopesFor(kind, scheme)
+    // Un objetivo ya guardado conserva su alcance aunque el esquema no lo ofrezca.
+    return goal && goal.kind === kind && !scopes.includes(goal.scope) ? [...scopes, goal.scope] : scopes
+  }, [kind, scheme, goal])
   useEffect(() => {
     if (!allowedScopes.includes(scope)) setScope(allowedScopes[0])
   }, [allowedScopes, scope])
@@ -73,8 +78,8 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
   useEffect(() => {
     if (touchedTitle || kind === 'manual' || !Number.isFinite(parsedTarget)) return
     const subject = subjects.find((s) => s.id === subjectId)
-    setTitle(suggestTitle(kind, scope, parsedTarget, subject))
-  }, [kind, scope, parsedTarget, subjectId, subjects, touchedTitle])
+    setTitle(suggestTitle(kind, scope, parsedTarget, subject, scheme))
+  }, [kind, scope, parsedTarget, subjectId, subjects, touchedTitle, scheme])
 
   const submit = () => {
     if (!Number.isFinite(parsedTarget) || parsedTarget <= 0) {
@@ -165,7 +170,7 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
                 >
                   {allowedScopes.map((option) => (
                     <option key={option} value={option}>
-                      {SCOPE_LABEL[option]}
+                      {scopeLabel(option, scheme)}
                     </option>
                   ))}
                 </Select>
@@ -176,13 +181,13 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
           {/* Fijar la evaluación es opcional, pero cambia mucho: sin fijarla,
               el objetivo mide la que esté activa en Ajustes y se mueve con
               ella. Con ella fijada, sigue midiendo la misma en marzo. */}
-          {kind === 'media' && scope === 'trimestral' && (
+          {kind === 'media' && scope === 'trimestral' && periods.length > 1 && (
             <Field
-              label="Evaluación que mide"
+              label="Periodo que mide"
               hint={
                 term
-                  ? 'Seguirá midiendo esta evaluación aunque cambies la activa.'
-                  : 'Se moverá contigo: mide siempre la evaluación activa en Ajustes.'
+                  ? `Seguirá midiendo ${termWithArticle(term, scheme)} aunque cambies el periodo actual.`
+                  : 'Se moverá contigo: mide siempre el periodo actual de Ajustes.'
               }
             >
               {({ id, describedBy }) => (
@@ -193,8 +198,8 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
                   value={term}
                   onChange={(e) => setTerm(e.target.value as '' | TermId)}
                 >
-                  <option value="">La evaluación activa</option>
-                  {TERMS.map((t) => (
+                  <option value="">El periodo actual</option>
+                  {periods.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
@@ -276,13 +281,14 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
 
           {kind === 'media' && (
             <p className="text-[0.75rem] text-ink-3 bg-sunken rounded-sm px-3 py-2 text-balance">
-              Se compara con tu media {subjectId ? 'en esa asignatura' : 'global'} de{' '}
-              {scope === 'anual'
-                ? 'todo el curso'
-                : term
-                  ? termName(term).toLowerCase()
-                  : 'la evaluación activa'}
-              , calculada con la escala sobre {settings.gradeScale.max}.
+              Se compara con tu media {subjectId ? 'en esa asignatura' : 'global'}{' '}
+              {withDe(
+                scope === 'anual'
+                  ? 'todo el curso'
+                  : term
+                    ? termWithArticle(term, scheme)
+                    : 'el periodo actual de Ajustes',
+              )}, calculada con la escala sobre {settings.gradeScale.max}.
             </p>
           )}
         </div>
@@ -303,4 +309,9 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
       />
     </>
   )
+}
+
+/** «de la 1.ª evaluación», «del 2.º cuatrimestre». */
+function withDe(text: string): string {
+  return text.startsWith('el ') ? `del ${text.slice(3)}` : `de ${text}`
 }

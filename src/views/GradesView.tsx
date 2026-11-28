@@ -4,12 +4,13 @@ import { Calculator, GraduationCap, Plus } from 'lucide-react'
 
 import { formatGrade, numeralTone, type SubjectResult } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
-import { TERMS, termName, type GradeEntry, type GradeScale, type Subject, type TermId } from '@/domain/types'
+import { periodOf, termName, type GradeEntry, type GradeScale, type PeriodScheme, type Subject, type TermId } from '@/domain/types'
 import { useSettings, useStore } from '@/state/StoreProvider'
 import {
   useGlobalAverage,
   useSubjectResults,
   useSubjects,
+  usePeriods,
   useTermAverages,
 } from '@/state/selectors'
 import { Page, PageHeader } from '@/layout/AppShell'
@@ -29,6 +30,7 @@ export function GradesView() {
   const results = useSubjectResults(scope)
   const average = useGlobalAverage(scope)
   const termAverages = useTermAverages()
+  const { scheme } = usePeriods()
 
   const [editing, setEditing] = useState<GradeEntry | null>(null)
   const [creating, setCreating] = useState<{
@@ -43,7 +45,7 @@ export function GradesView() {
     setCalculatorOpen(true)
   }
 
-  const scopeLabel = termName(scope)
+  const scopeLabel = termName(scope, scheme)
 
   if (subjects.length === 0) {
     return (
@@ -100,6 +102,7 @@ export function GradesView() {
         mode={settings.averageMode}
         subjects={subjects}
         results={results}
+        scheme={scheme}
       />
 
       {/* --- Media del ámbito elegido --- */}
@@ -179,6 +182,7 @@ interface GradeHeroProps {
   mode: 'aritmetica' | 'ponderada'
   subjects: Subject[]
   results: Map<string, SubjectResult>
+  scheme: PeriodScheme
 }
 
 /**
@@ -187,7 +191,7 @@ interface GradeHeroProps {
  * colocada donde está. De un vistazo se ve quién tira de la media y quién se
  * acerca al aprobado, sin leer una tabla. Tocar un punto lleva a su ficha.
  */
-function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mode, subjects, results }: GradeHeroProps) {
+function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mode, subjects, results, scheme }: GradeHeroProps) {
   const withGrades = averages.some((a) => a.average !== null)
   if (!withGrades) return null
 
@@ -223,7 +227,12 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
         <p className="mt-1">
           <Numeral value={formatGrade(average, scale)} size="xl" tone={numeralTone(average, scale)} className="grade-hero-figure" />
         </p>
-        <div className="grid grid-cols-4 gap-1 mt-4 p-1 rounded-[14px] bg-fill max-w-[24rem]" role="group" aria-label="Media por evaluación">
+        <div
+          className="grid gap-1 mt-4 p-1 rounded-[14px] bg-fill"
+          style={{ gridTemplateColumns: `repeat(${averages.length}, minmax(0, 1fr))`, maxWidth: `${Math.max(2, averages.length) * 6}rem` }}
+          role="group"
+          aria-label="Media por periodo"
+        >
           {averages.map((entry) => {
             const isFinal = entry.term === 'final'
             const selected = isFinal ? active === 'todas' : active === entry.term
@@ -233,14 +242,14 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onSelect(isFinal ? 'todas' : (entry.term as Scope))}
-                title={isFinal ? `Nota final: media ${mode === 'ponderada' ? 'ponderada por horas' : 'de las asignaturas'}` : termName(entry.term as TermId)}
+                title={isFinal ? `Nota final: media ${mode === 'ponderada' ? 'ponderada por horas' : 'de las asignaturas'}` : termName(entry.term as TermId, scheme)}
                 className={cx(
                   'pressable flex flex-col items-center justify-center gap-0.5 h-12 rounded-[10px] transition-[background-color,color,box-shadow] duration-200',
                   selected ? 'bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.12)] text-ink' : 'text-ink-3 hover:text-ink-2',
                 )}
               >
                 <span className="text-[0.6875rem] font-semibold leading-none">
-                  {isFinal ? 'Curso' : TERMS.find((t) => t.id === entry.term)?.short}
+                  {isFinal ? 'Curso' : periodOf(entry.term as TermId, scheme).short}
                 </span>
                 <span
                   className={cx(

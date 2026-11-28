@@ -15,6 +15,7 @@
  *    90 % o 110 %, el alumno debe verlo y decidir.
  */
 
+import { ALL_TERM_IDS } from './types.ts'
 import type {
   AverageMode,
   GradeCategory,
@@ -176,20 +177,22 @@ function buildBreakdown(
   }
 }
 
-const ALL_TERMS: TermId[] = ['T1', 'T2', 'T3']
-
 /**
  * Calcula la nota de una asignatura en una evaluación concreta.
  *
- * @param term  Evaluación a calcular, o 'todas' para el curso completo.
+ * @param term     Evaluación a calcular, o 'todas' para el curso completo.
+ * @param periods  Periodos en que se divide el curso (por defecto las tres
+ *                 evaluaciones). Solo cuenta para el curso completo: decide
+ *                 cuánto aporta cada periodo a «lo evaluado».
  */
 export function subjectResult(
   subject: Subject,
   allGrades: GradeEntry[],
   scale: GradeScale,
   term: TermId | 'todas' = 'todas',
+  periods: readonly TermId[] = ALL_TERM_IDS,
 ): SubjectResult {
-  if (term === 'todas') return courseResult(subject, allGrades, scale)
+  if (term === 'todas') return courseResult(subject, allGrades, scale, periods)
   return termResult(subject, allGrades, scale, term)
 }
 
@@ -210,8 +213,13 @@ function courseResult(
   subject: Subject,
   allGrades: GradeEntry[],
   scale: GradeScale,
+  periods: readonly TermId[],
 ): SubjectResult {
-  const perTerm = ALL_TERMS.map((t) => ({ term: t, result: termResult(subject, allGrades, scale, t) }))
+  // Un periodo con notas cuenta aunque el esquema actual no lo tenga (notas de
+  // la 3.ª evaluación tras pasar a cuatrimestres): nada guardado se pierde.
+  const own = new Set(allGrades.filter((g) => g.subjectId === subject.id).map((g) => g.term))
+  const terms = ALL_TERM_IDS.filter((t) => periods.includes(t) || own.has(t))
+  const perTerm = terms.map((t) => ({ term: t, result: termResult(subject, allGrades, scale, t) }))
   const scored = perTerm.filter((x) => x.result.average !== null)
 
   // El desglose por categorías sigue saliendo del conjunto de notas: es lo
@@ -224,11 +232,12 @@ function courseResult(
       ? null
       : round(scored.reduce((sum, x) => sum + (x.result.average as number), 0) / scored.length, 4)
 
-  // Cuánto del CURSO se ha evaluado: cada evaluación aporta un tercio, y las
-  // que aún no han empezado cuentan como cero. Un curso con la primera
-  // evaluación cerrada y nada más lleva un 33 %, no un 100 %.
+  // Cuánto del CURSO se ha evaluado: cada periodo aporta su parte (un tercio
+  // con trimestres, la mitad con cuatrimestres), y los que aún no han empezado
+  // cuentan como cero. Un curso con la primera evaluación cerrada y nada más
+  // lleva un 33 %, no un 100 %.
   const evaluatedPercent = round(
-    perTerm.reduce((sum, x) => sum + x.result.evaluatedPercent, 0) / ALL_TERMS.length,
+    perTerm.reduce((sum, x) => sum + x.result.evaluatedPercent, 0) / Math.max(1, terms.length),
     2,
   )
 

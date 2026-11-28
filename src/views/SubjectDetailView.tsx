@@ -6,10 +6,10 @@ import { formatFlightTime } from '@/domain/flights'
 import { formatGrade, formatPercent, numeralTone } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
 import { isDone, sortTasks } from '@/domain/tasks'
-import { TERMS, termName, type Exam, type GradeEntry, type Task, type TermId } from '@/domain/types'
+import { periodOf, termName, type Exam, type GradeEntry, type Task, type TermId } from '@/domain/types'
 import { hrefFor, studyHref } from '@/router'
 import { useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
-import { useSubjectResults } from '@/state/selectors'
+import { usePeriodOptions, useSubjectResults } from '@/state/selectors'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { useAmbient } from '@/layout/chrome'
 import { ExamCard } from '@/features/exams/ExamCard'
@@ -31,6 +31,7 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
   const dispatch = useDispatch()
   const [scope, setScope] = useState<Scope>(settings.activeTerm)
   const results = useSubjectResults(scope)
+  const periodOptions = usePeriodOptions()
 
   const subject = data.subjects.find((s) => s.id === subjectId)
   const result = results.get(subjectId)
@@ -101,7 +102,7 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
 
   const metrics = [
     {
-      label: scope === 'todas' ? 'Media curso' : `Media · ${TERMS.find((t) => t.id === scope)?.short}`,
+      label: scope === 'todas' || periodOptions.length < 2 ? 'Media curso' : `Media · ${periodOf(scope, settings.periodScheme).short}`,
       value: formatGrade(result.average, settings.gradeScale),
       tone: numeralTone(result.average, settings.gradeScale),
     },
@@ -156,16 +157,15 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
           </>
         }
         toolbar={
-          <Segmented
-            label="Evaluación de la asignatura"
-            className="self-start"
-            value={scope}
-            onChange={setScope}
-            options={[
-              ...TERMS.map((t) => ({ value: t.id as Scope, label: t.short })),
-              { value: 'todas' as Scope, label: 'Curso' },
-            ]}
-          />
+          periodOptions.length > 1 ? (
+            <Segmented
+              label="Periodo de la asignatura"
+              className="self-start"
+              value={scope}
+              onChange={setScope}
+              options={periodOptions}
+            />
+          ) : undefined
         }
       />
 
@@ -235,7 +235,7 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
               hint={
                 result.entryCount === 0
                   ? 'Sin notas todavía'
-                  : `${result.entryCount} ${result.entryCount === 1 ? 'nota' : 'notas'} en ${termName(scope).toLowerCase()}`
+                  : `${result.entryCount} ${result.entryCount === 1 ? 'nota' : 'notas'} en ${termName(scope, settings.periodScheme).toLowerCase()}`
               }
               className="px-5 sm:px-6 pt-5 pb-4"
             />
