@@ -175,19 +175,19 @@ export function CalendarView() {
               </h2>
               <div
                 data-liquid="off"
-                className="glass-btn flex items-center gap-0.5 shrink-0 rounded-full p-[3px]"
+                className="glass-btn flex items-center gap-0.5 shrink-0 rounded-full px-[3px]"
               >
-                <IconButton label="Anterior" size="sm" className="!size-9 hover:!bg-[var(--glass-tint)]" onClick={() => step(-1)}>
+                <IconButton label="Anterior" size="sm" className="!size-11 hover:!bg-[var(--glass-tint)]" onClick={() => step(-1)}>
                   <ChevronLeft className="size-[18px] text-ink-2" strokeWidth={2.4} />
                 </IconButton>
                 <button
                   type="button"
                   onClick={goToday}
-                  className="pressable h-9 px-3 rounded-full text-[0.875rem] sm:text-[0.9375rem] font-semibold text-accent hover:bg-[var(--glass-tint)] transition-colors"
+                  className="pressable h-11 px-3 rounded-full text-[0.875rem] sm:text-[0.9375rem] font-semibold text-accent hover:bg-[var(--glass-tint)] transition-colors"
                 >
                   Hoy
                 </button>
-                <IconButton label="Siguiente" size="sm" className="!size-9 hover:!bg-[var(--glass-tint)]" onClick={() => step(1)}>
+                <IconButton label="Siguiente" size="sm" className="!size-11 hover:!bg-[var(--glass-tint)]" onClick={() => step(1)}>
                   <ChevronRight className="size-[18px] text-ink-2" strokeWidth={2.4} />
                 </IconButton>
               </div>

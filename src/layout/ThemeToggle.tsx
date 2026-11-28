@@ -25,7 +25,9 @@ export function ThemeToggle({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label="Tema de la aplicación"
-      className={cx('inline-flex items-center gap-0.5 p-[3px] rounded-full bg-fill', className)}
+      // La píldora conserva su alto (38 px); cada botón sobresale 3 px por
+      // arriba y por abajo, invisible, para que la zona táctil sea de 44 px.
+      className={cx('inline-flex items-center h-[38px] px-[3px] rounded-full bg-fill', className)}
     >
       {OPTIONS.map(({ value, label, Icon }, index) => {
         const active = settings.theme === value
@@ -58,11 +60,18 @@ export function ThemeToggle({ className }: { className?: string }) {
               radios?.[nextIndex]?.focus()
             }}
             className={cx(
-              'size-8 grid place-items-center rounded-full transition-[background-color,color,box-shadow] duration-200',
-              active ? 'lens text-ink' : 'text-ink-3 hover:text-ink',
+              'group size-11 -my-[3px] grid place-items-center rounded-full',
+              active ? 'text-ink' : 'text-ink-3 hover:text-ink',
             )}
           >
-            <Icon className="size-[15px]" strokeWidth={2} />
+            <span
+              className={cx(
+                'size-8 grid place-items-center rounded-full transition-[background-color,color,box-shadow] duration-200',
+                active && 'lens',
+              )}
+            >
+              <Icon className="size-[15px]" strokeWidth={2} />
+            </span>
           </button>
         )
       })}
