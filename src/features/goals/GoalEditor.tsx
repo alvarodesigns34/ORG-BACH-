@@ -138,7 +138,7 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
                 Eliminar
               </Button>
             )}
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose} className="max-sm:hidden">
               Cancelar
             </Button>
             <Button variant="primary" onClick={submit}>
