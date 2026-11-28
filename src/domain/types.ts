@@ -26,16 +26,138 @@ export type TimeHM = string
 
 export type TermId = 'T1' | 'T2' | 'T3'
 
-export const TERMS: { id: TermId; name: string; short: string }[] = [
-  { id: 'T1', name: '1.ª evaluación', short: '1.ª ev.' },
-  { id: 'T2', name: '2.ª evaluación', short: '2.ª ev.' },
-  { id: 'T3', name: '3.ª evaluación', short: '3.ª ev.' },
+/**
+ * Cómo se divide el curso. Solo cambia cuántos periodos se ofrecen y cómo se
+ * llaman: las notas y los exámenes siguen guardando `T1`, `T2` o `T3`, así que
+ * cambiar de esquema nunca toca datos guardados ni sincronizados.
+ *
+ * - trimestres: tres evaluaciones (ESO, Bachillerato, FP).
+ * - cuatrimestres / semestres: dos periodos (universidad); solo cambia el nombre.
+ * - anual: un único periodo, el curso entero.
+ */
+export type PeriodScheme = 'trimestres' | 'cuatrimestres' | 'semestres' | 'anual'
+
+export interface Period {
+  id: TermId
+  name: string
+  short: string
+}
+
+export const PERIOD_SCHEMES: {
+  id: PeriodScheme
+  label: string
+  /** Cómo se llama un periodo suelto, para frases como «este cuatrimestre». */
+  noun: string
+  /** Género gramatical del sustantivo, para «esta evaluación» / «este cuatrimestre». */
+  feminine: boolean
+  periods: Period[]
+}[] = [
+  {
+    id: 'trimestres',
+    label: 'Trimestres',
+    noun: 'evaluación',
+    feminine: true,
+    periods: [
+      { id: 'T1', name: '1.ª evaluación', short: '1.ª ev.' },
+      { id: 'T2', name: '2.ª evaluación', short: '2.ª ev.' },
+      { id: 'T3', name: '3.ª evaluación', short: '3.ª ev.' },
+    ],
+  },
+  {
+    id: 'cuatrimestres',
+    label: 'Cuatrimestres',
+    noun: 'cuatrimestre',
+    feminine: false,
+    periods: [
+      { id: 'T1', name: '1.er cuatrimestre', short: '1.er cuatr.' },
+      { id: 'T2', name: '2.º cuatrimestre', short: '2.º cuatr.' },
+    ],
+  },
+  {
+    id: 'semestres',
+    label: 'Semestres',
+    noun: 'semestre',
+    feminine: false,
+    periods: [
+      { id: 'T1', name: '1.er semestre', short: '1.er sem.' },
+      { id: 'T2', name: '2.º semestre', short: '2.º sem.' },
+    ],
+  },
+  {
+    id: 'anual',
+    label: 'Curso entero',
+    noun: 'curso',
+    feminine: false,
+    periods: [{ id: 'T1', name: 'Curso completo', short: 'Curso' }],
+  },
 ]
 
-/** Nombre de una evaluación, o del curso, sin reventar si el id no existe. */
-export function termName(id: TermId | 'todas'): string {
+export const DEFAULT_PERIOD_SCHEME: PeriodScheme = 'trimestres'
+
+export const ALL_TERM_IDS: TermId[] = ['T1', 'T2', 'T3']
+
+/** Las tres evaluaciones de siempre. Se mantiene por compatibilidad. */
+export const TERMS: Period[] = PERIOD_SCHEMES[0].periods
+
+export function schemeInfo(scheme: PeriodScheme | undefined) {
+  return PERIOD_SCHEMES.find((s) => s.id === scheme) ?? PERIOD_SCHEMES[0]
+}
+
+/**
+ * Periodo `id` con el nombre que le toca en el esquema. Un id que el esquema
+ * no tiene (una nota de la 3.ª evaluación tras pasar a cuatrimestres) recibe
+ * un nombre neutro en lugar de desaparecer.
+ */
+export function periodOf(id: TermId, scheme?: PeriodScheme): Period {
+  const found = schemeInfo(scheme).periods.find((p) => p.id === id)
+  if (found) return found
+  const n = id.slice(1)
+  return { id, name: `${n}.º periodo`, short: `${n}.º per.` }
+}
+
+/**
+ * Periodos que se enseñan: los del esquema más cualquier otro que ya tenga
+ * notas o exámenes, para que cambiar de esquema nunca esconda nada guardado.
+ */
+export function periodsInUse(
+  scheme: PeriodScheme | undefined,
+  used: Iterable<TermId> = [],
+): Period[] {
+  const ids = new Set<TermId>(schemeInfo(scheme).periods.map((p) => p.id))
+  for (const id of used) ids.add(id)
+  return ALL_TERM_IDS.filter((id) => ids.has(id)).map((id) => periodOf(id, scheme))
+}
+
+/** Nombre de un periodo, o del curso, sin reventar si el id no existe. */
+export function termName(id: TermId | 'todas', scheme?: PeriodScheme): string {
   if (id === 'todas') return 'el curso completo'
-  return TERMS.find((t) => t.id === id)?.name ?? id
+  return periodOf(id, scheme).name
+}
+
+/** Con artículo: «la 1.ª evaluación», «el 2.º cuatrimestre», «el curso completo». */
+export function termWithArticle(id: TermId | 'todas', scheme?: PeriodScheme): string {
+  if (id === 'todas') return 'el curso completo'
+  const known = schemeInfo(scheme).periods.some((p) => p.id === id)
+  const feminine = known && schemeInfo(scheme).feminine
+  return `${feminine ? 'la' : 'el'} ${termName(id, scheme).toLowerCase()}`
+}
+
+/** «Cuatrimestres (2)», para los selectores del esquema. */
+export function schemeOptionLabel(scheme: PeriodScheme): string {
+  const info = schemeInfo(scheme)
+  return info.periods.length > 1 ? `${info.label} (${info.periods.length})` : info.label
+}
+
+/** Etiqueta de un campo de periodo: «Evaluación», «Cuatrimestre». */
+export function periodLabel(scheme?: PeriodScheme): string {
+  const noun = schemeInfo(scheme).noun
+  return noun.charAt(0).toUpperCase() + noun.slice(1)
+}
+
+/** «esta evaluación», «este cuatrimestre»… */
+export function thisPeriod(scheme?: PeriodScheme): string {
+  const info = schemeInfo(scheme)
+  return `${info.feminine ? 'esta' : 'este'} ${info.noun}`
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +430,11 @@ export interface Settings {
   weekStartsOn: 0 | 1
   gradeScale: GradeScale
   averageMode: AverageMode
+  /**
+   * Cómo se divide el curso. Los cursos guardados antes de existir este
+   * ajuste no lo traen: el validador los lee como «trimestres».
+   */
+  periodScheme: PeriodScheme
   activeTerm: TermId
   alertsEnabled: boolean
   /** Dias de antelacion con los que avisar de un examen. */

@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStartsOn: 1,
   gradeScale: DEFAULT_SCALE,
   averageMode: 'aritmetica',
+  periodScheme: 'trimestres',
   activeTerm: 'T1',
   alertsEnabled: true,
   examAlertDays: 7,

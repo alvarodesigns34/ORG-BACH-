@@ -26,7 +26,15 @@ import {
 import { courseLine } from '@/data/defaults'
 import { APP_NAME } from '@/layout/Brand'
 import { createEmptyData } from '@/data/defaults'
-import { TERMS, type AverageMode, type TermId } from '@/domain/types'
+import {
+  PERIOD_SCHEMES,
+  periodLabel,
+  schemeInfo,
+  schemeOptionLabel,
+  type AverageMode,
+  type PeriodScheme,
+  type TermId,
+} from '@/domain/types'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
 import * as storage from '@/storage/persistence'
 import { Page, PageHeader } from '@/layout/AppShell'
@@ -200,14 +208,38 @@ export function SettingsView({ section }: { section?: string | null }) {
             placeholder="2026/2027"
             onChange={(academicYear) => update({ academicYear })}
           />
+        </ListGroup>
+
+        <ListGroup
+          header="Periodos del curso"
+          footer={schemeFooter(settings.periodScheme)}
+        >
           <RowSelect
-            icon={Layers}
-            tint="#0a84ff"
-            label="Evaluación actual"
-            value={settings.activeTerm}
-            onChange={(activeTerm) => update({ activeTerm: activeTerm as TermId })}
-            options={TERMS.map((t) => ({ value: t.id, label: t.name }))}
+            icon={CalendarRange}
+            tint="#5e5ce6"
+            label="El curso se divide en"
+            value={settings.periodScheme}
+            onChange={(value) => {
+              const periodScheme = value as PeriodScheme
+              const ids = schemeInfo(periodScheme).periods.map((p) => p.id)
+              update({
+                periodScheme,
+                // El periodo actual tiene que existir en el nuevo esquema.
+                activeTerm: ids.includes(settings.activeTerm) ? settings.activeTerm : ids[ids.length - 1],
+              })
+            }}
+            options={PERIOD_SCHEMES.map((s) => ({ value: s.id, label: schemeOptionLabel(s.id) }))}
           />
+          {schemeInfo(settings.periodScheme).periods.length > 1 && (
+            <RowSelect
+              icon={Layers}
+              tint="#0a84ff"
+              label={`${periodLabel(settings.periodScheme)} actual`}
+              value={settings.activeTerm}
+              onChange={(activeTerm) => update({ activeTerm: activeTerm as TermId })}
+              options={schemeInfo(settings.periodScheme).periods.map((t) => ({ value: t.id, label: t.name }))}
+            />
+          )}
         </ListGroup>
 
         <ListGroup
@@ -470,4 +502,17 @@ export function SettingsView({ section }: { section?: string | null }) {
       />
     </Page>
   )
+}
+
+/** Qué cambia al elegir el esquema, dicho en una frase. */
+function schemeFooter(scheme: PeriodScheme): string {
+  switch (scheme) {
+    case 'cuatrimestres':
+    case 'semestres':
+      return 'Dos periodos, como en la universidad. Las notas que ya tengas no cambian.'
+    case 'anual':
+      return 'Un solo periodo: la media es la de todo el curso. Las notas que ya tengas no cambian.'
+    default:
+      return 'Tres evaluaciones, como en ESO, Bachillerato y FP. Las notas que ya tengas no cambian.'
+  }
 }

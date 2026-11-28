@@ -10,9 +10,9 @@ import {
   subjectRanking,
   taskStats,
 } from '@/domain/stats'
-import { TERMS, type TermId } from '@/domain/types'
+import { schemeInfo, type TermId } from '@/domain/types'
 import { useSettings, useStore, useToday } from '@/state/StoreProvider'
-import { useGlobalAverage, useSubjectResults, useSubjects } from '@/state/selectors'
+import { useGlobalAverage, usePeriodOptions, useSubjectResults, useSubjects } from '@/state/selectors'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { LineChart, RankedBars, type RankedBar } from '@/ui/charts'
 import { StudyStatsCard } from '@/features/study/StudyStatsCard'
@@ -28,13 +28,18 @@ export function StatsView() {
   const subjects = useSubjects()
 
   const [scope, setScope] = useState<Scope>('todas')
+  const periodOptions = usePeriodOptions()
+  const schemeIds = useMemo(
+    () => schemeInfo(settings.periodScheme).periods.map((p) => p.id),
+    [settings.periodScheme],
+  )
   const results = useSubjectResults(scope)
   const average = useGlobalAverage(scope)
   const scale = settings.gradeScale
 
   const timeline = useMemo(
-    () => gradeTimeline(subjects, data.grades, scale, settings.averageMode, scope),
-    [subjects, data.grades, scale, settings.averageMode, scope],
+    () => gradeTimeline(subjects, data.grades, scale, settings.averageMode, scope, schemeIds),
+    [subjects, data.grades, scale, settings.averageMode, scope, schemeIds],
   )
   const ranking = useMemo(() => subjectRanking(subjects, results), [subjects, results])
   const tasks = useMemo(() => taskStats(data.tasks, today), [data.tasks, today])
@@ -107,15 +112,9 @@ export function StatsView() {
         subtitle="Todo lo que ves sale de lo que has ido registrando."
         toolbar={
           data.grades.length > 0 ? (
-            <Segmented
-              label="Evaluación"
-              value={scope}
-              onChange={setScope}
-              options={[
-                ...TERMS.map((t) => ({ value: t.id as Scope, label: t.short })),
-                { value: 'todas' as Scope, label: 'Curso' },
-              ]}
-            />
+            periodOptions.length > 1 ? (
+              <Segmented label="Periodo" value={scope} onChange={setScope} options={periodOptions} />
+            ) : undefined
           ) : undefined
         }
       />

@@ -4,9 +4,9 @@ import { Trash2, TriangleAlert } from 'lucide-react'
 import { today as todayISO } from '@/domain/dates'
 import { formatPercent, round } from '@/domain/grades'
 import { parseDecimal, toDecimalInput } from '@/domain/number'
-import { GRADE_KINDS, TERMS, type GradeEntry, type GradeKind, type TermId } from '@/domain/types'
+import { GRADE_KINDS, periodLabel, type GradeEntry, type GradeKind, type TermId } from '@/domain/types'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
-import { useSubjects } from '@/state/selectors'
+import { usePeriods, useSubjects } from '@/state/selectors'
 import { FormGroup, FormRow, Input, NumberInput, Select, Textarea } from '@/ui/fields'
 import { ConfirmDialog, Modal } from '@/ui/Modal'
 import { Button } from '@/ui/primitives'
@@ -45,6 +45,7 @@ interface FormState {
 export function GradeEditor({ open, onClose, grade, defaults }: GradeEditorProps) {
   const dispatch = useDispatch()
   const settings = useSettings()
+  const { periods, scheme: periodScheme } = usePeriods()
   const { data } = useStore()
   const subjects = useSubjects()
 
@@ -391,22 +392,24 @@ export function GradeEditor({ open, onClose, grade, defaults }: GradeEditorProps
           </FormGroup>
 
           <FormGroup>
-            <FormRow label="Evaluación">
-              {({ id }) => (
-                <Select
-                  id={id}
-                  variant="row"
-                  value={form.term}
-                  onChange={(e) => set('term', e.target.value as TermId)}
-                >
-                  {TERMS.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </FormRow>
+            {(periods.length > 1 || periods[0]?.id !== form.term) && (
+              <FormRow label={periodLabel(periodScheme)}>
+                {({ id }) => (
+                  <Select
+                    id={id}
+                    variant="row"
+                    value={form.term}
+                    onChange={(e) => set('term', e.target.value as TermId)}
+                  >
+                    {periods.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </FormRow>
+            )}
             {categories.length > 0 && (
               <FormRow label="Categoría">
                 {({ id }) => (

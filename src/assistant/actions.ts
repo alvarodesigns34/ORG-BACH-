@@ -30,6 +30,7 @@ import type {
   TaskStatus,
   TermId,
 } from '../domain/types.ts'
+import { periodsInUse, schemeInfo } from '../domain/types.ts'
 import { reducer } from '../state/reducer.ts'
 
 export const ACTION_TYPES = [
@@ -1066,6 +1067,8 @@ const WEEKDAY = (day: string) =>
 export function buildContext(data: AppData, today: string, now: Date = new Date()) {
   const scale = data.settings.gradeScale
   const active = data.settings.activeTerm
+  const scheme = data.settings.periodScheme
+  const schemeIds = schemeInfo(scheme).periods.map((p) => p.id)
   const r2 = (n: number | null | undefined) => (n === null || n === undefined ? null : round(n, 2))
   const weekAgo = addDays(today, -7)
   const monthAgo = addDays(today, -30)
@@ -1088,7 +1091,7 @@ export function buildContext(data: AppData, today: string, now: Date = new Date(
         }).filter(([, v]) => v !== null),
       )
       const current = subjectResult(s, data.grades, scale, active)
-      const course = subjectResult(s, data.grades, scale, 'todas')
+      const course = subjectResult(s, data.grades, scale, 'todas', schemeIds)
       const need =
         s.targetGrade !== undefined
           ? requiredGrade(
@@ -1156,6 +1159,12 @@ export function buildContext(data: AppData, today: string, now: Date = new Date(
       return { date: day, weekday: WEEKDAY(day) }
     }),
     active_term: active,
+    // Cómo se divide el curso y cómo se llama cada periodo (T1, T2, T3): con
+    // cuatrimestres, «el segundo cuatrimestre» es T2 y no hay T3.
+    period_scheme: scheme,
+    period_names: Object.fromEntries(
+      periodsInUse(scheme, data.grades.map((g) => g.term)).map((p) => [p.id, p.name]),
+    ),
     grade_max: scale.max,
     pass_grade: scale.pass,
     term_average: termAverage,

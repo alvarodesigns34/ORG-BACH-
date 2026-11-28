@@ -5,7 +5,7 @@ import { addDays, relativeDay } from '@/domain/dates'
 import { colorVar, quietVar } from '@/domain/palette'
 import { formatGrade } from '@/domain/grades'
 import { parseQuickGrade, parseQuickTask, subjectFromSchedule } from '@/domain/quickCapture'
-import type { ID } from '@/domain/types'
+import { termName, type ID } from '@/domain/types'
 import { useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
 import { useChrome } from '@/layout/chrome'
 import { Modal } from '@/ui/Modal'
@@ -204,7 +204,7 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
                   {formatGrade(grade.score, { ...settings.gradeScale, max: grade.maxScore ?? settings.gradeScale.max })}
                   {grade.maxScore && grade.maxScore !== settings.gradeScale.max ? ` / ${grade.maxScore}` : ''}
                 </span>{' '}
-                · {grade.name} · {settings.activeTerm.replace('T', '')}.ª evaluación · hoy
+                · {grade.name} · {termName(settings.activeTerm, settings.periodScheme)} · hoy
               </>
             ) : (
               'Escribe qué fue y la nota; la asignatura sale del texto o de las cápsulas.'

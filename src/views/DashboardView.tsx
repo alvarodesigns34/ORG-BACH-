@@ -38,7 +38,7 @@ import { classesOn, dayStatus, formatMinutes } from '@/domain/schedule'
 import { gradeTimeline } from '@/domain/stats'
 import {
   HOME_WIDGETS,
-  TERMS,
+  termName,
   type Exam,
   type HomeWidgetId,
   type Subject,
@@ -963,7 +963,7 @@ function AverageWidget() {
   const subjects = useSubjects()
   const average = useGlobalAverage(settings.activeTerm)
   const scale = settings.gradeScale
-  const term = TERMS.find((t) => t.id === settings.activeTerm)?.name ?? ''
+  const term = termName(settings.activeTerm, settings.periodScheme)
   const timeline = useMemo(
     () => gradeTimeline(subjects, data.grades, scale, settings.averageMode, settings.activeTerm),
     [subjects, data.grades, scale, settings.averageMode, settings.activeTerm],

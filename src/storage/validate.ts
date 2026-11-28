@@ -13,7 +13,7 @@
 
 import { today as todayISO } from '../domain/dates.ts'
 import { deriveShortName } from '../domain/palette.ts'
-import { HOME_WIDGETS } from '../domain/types.ts'
+import { HOME_WIDGETS, schemeInfo } from '../domain/types.ts'
 import type {
   ActivityEntry,
   CalendarEvent,
@@ -29,6 +29,7 @@ import type {
   Subtask,
   Task,
   FocusSession,
+  PeriodScheme,
   TermId,
 } from '../domain/types.ts'
 
@@ -63,6 +64,12 @@ const oneOf =
     typeof v === 'string' && (allowed as string[]).includes(v)
 
 const isTerm = oneOf<TermId>('T1', 'T2', 'T3')
+const isScheme = oneOf<PeriodScheme>('trimestres', 'cuatrimestres', 'semestres', 'anual')
+
+function clampTerm(term: TermId, scheme: PeriodScheme): TermId {
+  const ids = schemeInfo(scheme).periods.map((p) => p.id)
+  return ids.includes(term) ? term : ids[ids.length - 1]
+}
 
 /** Texto opcional: puede faltar, pero si viene tiene que ser texto. */
 const optText = (v: unknown) => (isText(v) ? v : undefined)
@@ -333,6 +340,7 @@ export function sanitizeSettings(raw: unknown, defaults: Settings): Settings {
   const scale = isRow(raw.gradeScale) ? raw.gradeScale : {}
 
   const max = clampNum(scale.max, 1, 1000, defaults.gradeScale.max)
+  const periodScheme = isScheme(raw.periodScheme) ? raw.periodScheme : defaults.periodScheme
   return {
     ...defaults,
     userName: optText(raw.userName) ?? defaults.userName,
@@ -347,7 +355,10 @@ export function sanitizeSettings(raw: unknown, defaults: Settings): Settings {
       decimals: Math.round(clampNum(scale.decimals, 0, 4, defaults.gradeScale.decimals)),
     },
     averageMode: raw.averageMode === 'ponderada' ? 'ponderada' : 'aritmetica',
-    activeTerm: isTerm(raw.activeTerm) ? raw.activeTerm : defaults.activeTerm,
+    periodScheme,
+    // La evaluación activa tiene que existir en el esquema: tras pasar de
+    // trimestres a cuatrimestres, «3.ª evaluación» se lee como el último.
+    activeTerm: clampTerm(isTerm(raw.activeTerm) ? raw.activeTerm : defaults.activeTerm, periodScheme),
     alertsEnabled: raw.alertsEnabled !== false,
     examAlertDays: Math.round(clampNum(raw.examAlertDays, 1, 365, defaults.examAlertDays)),
     home: sanitizeHome(raw.home, defaults.home),

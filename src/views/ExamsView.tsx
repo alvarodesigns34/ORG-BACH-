@@ -5,9 +5,9 @@ import { MONTHS_LONG, daysUntil, parseDay, WEEKDAYS_LONG } from '@/domain/dates'
 import { clockOf, isExamOver } from '@/domain/exams'
 import { studyHref } from '@/router'
 import { colorVar, quietVar } from '@/domain/palette'
-import { TERMS, termName, type Exam, type GradeEntry, type Subject, type TermId } from '@/domain/types'
+import { termName, termWithArticle, type Exam, type GradeEntry, type Subject, type TermId } from '@/domain/types'
 import { useSettings, useStore, useToday } from '@/state/StoreProvider'
-import { useMinuteClock, useSubjectMap } from '@/state/selectors'
+import { useMinuteClock, usePeriodOptions, usePeriods, useSubjectMap } from '@/state/selectors'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { ExamEditor } from '@/features/exams/ExamEditor'
 import { ExamPrep, useExamPlan } from '@/features/exams/ExamPrep'
@@ -50,6 +50,8 @@ export function ExamsView() {
   const minute = useMinuteClock()
   const subjects = useSubjectMap()
 
+  const { scheme, ids: periodIds } = usePeriods()
+  const periodOptions = usePeriodOptions()
   const [scope, setScope] = useState<Scope>(settings.activeTerm)
   const [order, setOrder] = useState<Order>('fecha')
   const [editing, setEditing] = useState<Exam | null>(null)
@@ -77,7 +79,7 @@ export function ExamsView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.exams, subjects, grades, minute, today])
 
-  const terms = scope === 'todas' ? TERMS.map((t) => t.id) : [scope]
+  const terms = scope === 'todas' ? periodIds : [scope]
   const blocks = terms
     .map((term) => ({ term, exams: done.filter((e) => e.term === term).sort(byDate) }))
     .filter((b) => b.exams.length > 0)
@@ -136,20 +138,14 @@ export function ExamsView() {
         }
         subtitle={
           total > 0
-            ? `${total} ${total === 1 ? 'examen hecho' : 'exámenes hechos'} · ${termName(scope)}`
+            ? `${total} ${total === 1 ? 'examen hecho' : 'exámenes hechos'} · ${termName(scope, scheme)}`
             : undefined
         }
         toolbar={
           <div className="flex flex-wrap items-center gap-2.5">
-            <Segmented
-              label="Evaluación"
-              value={scope}
-              onChange={setScope}
-              options={[
-                ...TERMS.map((t) => ({ value: t.id as Scope, label: t.short })),
-                { value: 'todas' as Scope, label: 'Curso' },
-              ]}
-            />
+            {periodOptions.length > 1 && (
+              <Segmented label="Periodo" value={scope} onChange={setScope} options={periodOptions} />
+            )}
             <Segmented
               label="Ordenar"
               value={order}
@@ -227,7 +223,7 @@ export function ExamsView() {
             description={
               scope === 'todas'
                 ? 'Aparecen aquí al pasar su fecha, con su nota.'
-                : `Los de la ${termName(scope).toLowerCase()} aparecen aquí al pasar su fecha, con su nota.`
+                : `Los de ${termWithArticle(scope, scheme)} aparecen aquí al pasar su fecha, con su nota.`
             }
             action={
               <Button size="sm" onClick={() => setCreating(true)}>
@@ -239,9 +235,9 @@ export function ExamsView() {
       ) : (
         <div className="flex flex-col gap-7">
           {blocks.map(({ term, exams }) => (
-            <section key={term} aria-label={termName(term)}>
+            <section key={term} aria-label={termName(term, scheme)}>
               {scope === 'todas' && (
-                <GroupTitle title={termName(term)} hint={`${exams.length} ${exams.length === 1 ? 'examen' : 'exámenes'}`} />
+                <GroupTitle title={termName(term, scheme)} hint={`${exams.length} ${exams.length === 1 ? 'examen' : 'exámenes'}`} />
               )}
 
               {order === 'fecha' ? (
