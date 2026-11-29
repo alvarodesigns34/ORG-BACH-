@@ -827,7 +827,6 @@ html {
 /* Borde de desplazamiento (iOS 26): en vez de una barra con línea, el
    contenido se desenfoca y se disuelve al acercarse al borde de la pantalla.
    Un desenfoque recortado con una máscara en degradado. */
-.edge-top,
 .edge-bottom {
   position: fixed;
   inset-inline: 0;
@@ -840,37 +839,19 @@ html {
   backdrop-filter: blur(10px) saturate(160%);
   transition: opacity 260ms var(--ease-std);
 }
-.edge-top {
-  top: 0;
-  /* Cubre la barra de estado y la fila de botones con un degradado del
-     fondo (sin desenfoque, que en Safari de iPhone difuminaba los botones):
-     así el título pequeño no se lee encima del texto que pasa por debajo. */
-  height: calc(env(safe-area-inset-top, 0px) + 52px);
-  /* Sin desenfoque: solo un degradado del color de fondo. Un desenfoque aquí
-     pasaba por detrás de los botones y, en Safari de iPhone, los difuminaba. */
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: linear-gradient(
-    color-mix(in srgb, var(--c-canvas) 96%, transparent) 0%,
-    color-mix(in srgb, var(--c-canvas) 88%, transparent) 70%,
-    transparent 100%
-  );
-}
-/* El desenfoque, en una tira APARTE que empieza justo bajo la fila de
-   botones (48 px de barra, botones de 40 centrados: acaban en 44). Así
-   ningún elemento con desenfoque llega a solaparse con ellos. */
-.edge-top-blur {
+/* Lo único que hay arriba: un velo SÓLIDO del color de fondo, de la altura
+   exacta de la barra de estado (0 en escritorio), para que la hora y la
+   batería no se lean encima del texto. Sin degradado ni desenfoque: Álvaro
+   no quiere franja difuminada arriba (2026-11-29). */
+.status-veil {
   position: fixed;
   inset-inline: 0;
-  top: calc(env(safe-area-inset-top, 0px) + 44px);
-  height: 40px;
-  z-index: 19;
+  top: 0;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 39;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-  backdrop-filter: blur(10px) saturate(160%);
-  -webkit-mask-image: linear-gradient(transparent, #000 35%, transparent);
-  mask-image: linear-gradient(transparent, #000 35%, transparent);
-  transition: opacity 260ms var(--ease-std);
+  background: var(--c-canvas);
+  transition: opacity 200ms var(--ease-std);
 }
 .edge-bottom {
   bottom: 0;
@@ -880,9 +861,6 @@ html {
   mask-image: linear-gradient(transparent, #000 55%);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .edge-top,
-  .edge-top-blur,
-  .edge-top-lg-blur,
   .edge-bottom {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1511,47 +1489,6 @@ html {
 .sidebar-fold[data-open='false'] {
   grid-template-rows: 0fr;
   opacity: 0;
-}
-
-/* Barra de herramientas del iPad: el contenido se disuelve en el color del
-   fondo al pasar por debajo de los botones (efecto de borde «suave»). */
-.edge-top-lg {
-  position: fixed;
-  top: 0;
-  right: 0;
-  /* Solo sobre el contenido: la barra lateral queda por encima, nítida. */
-  left: var(--content-left, 0px);
-  height: calc(env(safe-area-inset-top, 0px) + 76px);
-  z-index: 19;
-  pointer-events: none;
-  background: linear-gradient(
-    color-mix(in srgb, var(--c-canvas) 96%, transparent) 0%,
-    color-mix(in srgb, var(--c-canvas) 70%, transparent) 45%,
-    transparent 100%
-  );
-  transition: opacity 260ms var(--ease-std);
-}
-/* El desenfoque, en una tira aparte bajo la fila de botones: en Safari un
-   desenfoque que pasa por detrás de un botón fijo puede emborronarlo. */
-.edge-top-lg-blur {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 58px);
-  right: 0;
-  left: var(--content-left, 0px);
-  height: 44px;
-  z-index: 18;
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
-  backdrop-filter: blur(8px) saturate(160%);
-  -webkit-mask-image: linear-gradient(#000, transparent);
-  mask-image: linear-gradient(#000, transparent);
-  transition: opacity 260ms var(--ease-std);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .edge-top-lg-blur {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 /* Menús y popovers: cristal «regular» más denso (hay texto que leer) y una
