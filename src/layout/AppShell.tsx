@@ -144,7 +144,6 @@ export function AppShell({
       </a>
       {/* Luz ambiente con el color del contexto: lo que refracta el cristal. */}
       <div aria-hidden className="ambient" />
-      <div aria-hidden className="top-edge-bar" />
       <div inert={immersive}><Sidebar current={current} badges={badges} /></div>
 
       <div className="app-content min-w-0 flex flex-col min-h-dvh">
@@ -156,7 +155,7 @@ export function AppShell({
           tabIndex={-1}
           className={cx(
             'flex-1 min-w-0 outline-none',
-            'pt-[env(safe-area-inset-top)] lg:pt-0',
+            'pt-[var(--app-top)] lg:pt-[var(--top-clear)]',
             // Hueco inferior para que la barra flotante no tape nada.
             'pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-16',
           )}

@@ -62,7 +62,7 @@ export function StudyHome({
       <motion.div
         {...enter(0.05)}
         inert={hidden}
-        className="absolute z-10 left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] flex items-center gap-2"
+        className="absolute z-10 left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,var(--app-top))] flex items-center gap-2"
       >
         <div className="liquid rounded-full flex p-0.5">
           <RoundButton label="Salir del modo estudio" onClick={onExit}>

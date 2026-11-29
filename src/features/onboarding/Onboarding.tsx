@@ -145,7 +145,7 @@ export function Onboarding() {
 
   return (
     <>
-      <div className="min-h-dvh grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[5fr_7fr] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="min-h-dvh grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[5fr_7fr] pt-[var(--app-top)] pb-[env(safe-area-inset-bottom)]">
         {/* --- Columna de presentación --- */}
         <div className="hidden lg:flex flex-col justify-between p-12 xl:p-16 bg-surface border-r border-hairline">
           <div className="flex items-center gap-3">

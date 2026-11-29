@@ -78,7 +78,7 @@
      ciudad se leen aunque el globo pase por detrás con sus etiquetas. */
   text-shadow: 0 0 22px var(--study-scrim), 0 0 3px var(--study-scrim);
   left: max(1.5rem, calc(env(safe-area-inset-left) + 0.5rem));
-  top: calc(max(1rem, env(safe-area-inset-top)) + 3.75rem);
+  top: calc(max(1rem, var(--app-top)) + 3.75rem);
   max-width: min(560px, calc(100vw - 7rem));
 }
 .study-home-dock {
@@ -631,7 +631,7 @@
 }
 .study-flight-route {
   left: 50%;
-  top: max(1rem, env(safe-area-inset-top));
+  top: max(1rem, var(--app-top));
   width: max-content;
   max-width: calc(100vw - 22rem);
   translate: -50% 0;
@@ -685,7 +685,7 @@
   justify-content: center;
   align-items: center;
   gap: clamp(.75rem, 3vw, 2.5rem);
-  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+  padding: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 .study-seat-layout .plane-scroll {
@@ -700,12 +700,12 @@
 }
 .study-pass-layout {
   justify-content: safe center;
-  padding: max(4.5rem, calc(env(safe-area-inset-top) + 3.25rem))
+  padding: max(4.5rem, calc(var(--app-top) + 3.25rem))
     max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 .study-takeoff {
-  padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
+  padding-block: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-bottom));
   background: radial-gradient(ellipse at 50% 15%, #122845, #070c16 68%);
   color-scheme: dark;
 }
@@ -755,7 +755,7 @@
   }
   .study-flight-route {
     left: max(1rem, env(safe-area-inset-left));
-    top: calc(max(1rem, env(safe-area-inset-top)) + 3.5rem);
+    top: calc(max(1rem, var(--app-top)) + 3.5rem);
     max-width: calc(100vw - 2rem);
     translate: none;
   }

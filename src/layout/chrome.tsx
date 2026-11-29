@@ -237,7 +237,7 @@ export function TopBar({
   return createPortal(
     <>
       <PadToolbar back={back} actions={actions} />
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] pointer-events-none">
+      <div className="lg:hidden fixed top-0 inset-x-0 z-40 pt-[var(--app-top)] pointer-events-none">
         <div
           className="relative flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
           style={{ height: TOP_BAR }}
@@ -283,7 +283,7 @@ function PadToolbar({
   const { openAssistant, openSearch } = useChrome()
   return (
     <>
-      <div className="app-toolbar hidden lg:block fixed top-0 right-0 z-40 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none">
+      <div className="app-toolbar hidden lg:block fixed top-0 right-0 z-40 pt-[max(0.75rem,var(--app-top))] pointer-events-none">
         <div className="relative flex items-center justify-between gap-2 h-11 pl-3 pr-[max(0.75rem,env(safe-area-inset-right))]">
           <div className="chrome-controls flex items-center gap-2">
             <AnimatePresence initial={false}>

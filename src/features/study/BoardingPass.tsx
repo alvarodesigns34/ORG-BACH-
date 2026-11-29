@@ -63,7 +63,7 @@ export function BoardingPass({
       exit={{ opacity: 0, transition: { duration: 0.25 } }}
       className="study-veil study-pass-layout absolute inset-0 z-20 flex flex-col items-center gap-4 overflow-y-auto overscroll-contain"
     >
-      <div className="absolute left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))]">
+      <div className="absolute left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,var(--app-top))]">
         <IconButton label="Cambiar asiento" onClick={onBack} className="liquid" disabled={torn}>
           <ChevronLeft className="relative z-[2] size-5" strokeWidth={2.4} />
         </IconButton>
