@@ -211,20 +211,18 @@ export interface BackLink {
 }
 
 /**
- * Barra superior, al estilo de iOS 26: no es una franja con línea, son
- * botones de cristal que flotan sobre el contenido, y el contenido se
- * desenfoca y se disuelve al pasar por debajo (`.edge-top`).
+ * Barra superior: sin franja, degradado ni desenfoque (Álvaro no la quiere).
+ * Solo botones de cristal que flotan sobre el contenido. Lo único que tapa
+ * es la barra de estado (`.status-veil`, color de fondo sólido), para que la
+ * hora y la batería no se lean encima del texto.
  *
  * - A la izquierda, la vuelta atrás cuando la hay.
- * - En el centro, el título pequeño, que aparece cuando el grande sale de la
- *   pantalla.
  * - A la derecha, buscar, el asistente y el avatar (Ajustes).
  *
  * Va en un portal: la entrada animada de cada sección usa `transform`, y un
  * elemento fijo dentro de un ancestro transformado se mueve con él.
  */
 export function TopBar({
-  title,
   collapsed,
   scrolled,
   back,
@@ -239,15 +237,8 @@ export function TopBar({
 }) {
   return createPortal(
     <>
-      <PadToolbar
-        title={title}
-        collapsed={collapsed}
-        scrolled={scrolled}
-        back={back}
-        actions={actions}
-      />
-      <div aria-hidden className="edge-top lg:hidden" style={{ opacity: scrolled ? 1 : 0 }} />
-      <div aria-hidden className="edge-top-blur lg:hidden" style={{ opacity: scrolled ? 1 : 0 }} />
+      <PadToolbar back={back} actions={actions} />
+      <div aria-hidden className="status-veil" style={{ opacity: scrolled ? 1 : 0 }} />
       <div className="lg:hidden fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] pointer-events-none">
         <div
           className="relative flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
@@ -265,26 +256,6 @@ export function TopBar({
             <span />
           )}
 
-          <AnimatePresence>
-            {collapsed && (
-              <motion.p
-                aria-hidden
-                initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: 6, filter: 'blur(4px)', transition: exitFast }}
-                transition={spring.snappy}
-                // En el iPhone los tres botones de la derecha ocupan casi media
-                // barra: un título centrado chocaba con ellos («Calendario»,
-                // «Estadísticas»). Va a la izquierda y se corta antes de los botones.
-                className={cx(
-                  'absolute right-[9.75rem] text-left text-[1.0625rem] font-semibold tracking-[-0.012em] truncate',
-                  back ? 'left-[3.75rem]' : 'left-[max(1rem,env(safe-area-inset-left))]',
-                )}
-              >
-                {title}
-              </motion.p>
-            )}
-          </AnimatePresence>
 
           <ChromeActions className="chrome-controls pointer-events-auto" compact={collapsed} grouped />
         </div>
@@ -296,23 +267,17 @@ export function TopBar({
 
 /**
  * Barra de herramientas del iPad en horizontal y del ordenador (iPadOS 26):
- * sin franja ni línea, solo botones de cristal que flotan sobre el contenido,
- * con el título pequeño en el centro cuando el grande sale de la pantalla.
+ * sin franja, degradado ni desenfoque, solo botones de cristal que flotan
+ * sobre el contenido.
  *
  * - A la izquierda, mostrar la barra lateral (si está oculta) y volver.
  * - A la derecha, búsqueda rápida (⌘K), el asistente y Ajustes (si la barra
  *   lateral está oculta) y «+».
  */
 function PadToolbar({
-  title,
-  collapsed,
-  scrolled,
   back,
   actions,
 }: {
-  title: string
-  collapsed: boolean
-  scrolled: boolean
   back?: BackLink
   actions?: ReactNode
 }) {
@@ -320,12 +285,6 @@ function PadToolbar({
   const { openAssistant, openSearch } = useChrome()
   return (
     <>
-      <div aria-hidden className="edge-top-lg hidden lg:block" style={{ opacity: scrolled ? 1 : 0 }} />
-      <div
-        aria-hidden
-        className="edge-top-lg-blur hidden lg:block"
-        style={{ opacity: scrolled ? 1 : 0 }}
-      />
       <div className="app-toolbar hidden lg:block fixed top-0 right-0 z-40 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none">
         <div className="relative flex items-center justify-between gap-2 h-11 pl-3 pr-[max(0.75rem,env(safe-area-inset-right))]">
           <div className="chrome-controls flex items-center gap-2">
@@ -361,20 +320,6 @@ function PadToolbar({
             )}
           </div>
 
-          <AnimatePresence>
-            {collapsed && (
-              <motion.p
-                aria-hidden
-                initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: 6, filter: 'blur(4px)', transition: exitFast }}
-                transition={spring.snappy}
-                className="absolute inset-x-56 text-center text-[1.0625rem] font-semibold tracking-[-0.012em] truncate"
-              >
-                {title}
-              </motion.p>
-            )}
-          </AnimatePresence>
 
           <div className="chrome-controls pointer-events-auto flex items-center gap-2">
             <button
