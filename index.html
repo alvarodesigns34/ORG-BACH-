@@ -27,7 +27,11 @@
          quitar la barra de Safari necesita estas etiquetas suyas propias. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- «default», no «black-translucent»: con la barra transparente, iOS 26
+         dibuja su desenfoque de borde bajo la barra de estado pase lo que pase.
+         Va junto a `.top-edge-bar` (ver index.css). iOS lo lee al añadir el
+         icono: tras cambiarlo hay que borrar y volver a añadir la app. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Órbita" />
 
     <style>

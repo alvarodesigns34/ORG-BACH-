@@ -144,6 +144,7 @@ export function AppShell({
       </a>
       {/* Luz ambiente con el color del contexto: lo que refracta el cristal. */}
       <div aria-hidden className="ambient" />
+      <div aria-hidden className="top-edge-bar" />
       <div inert={immersive}><Sidebar current={current} badges={badges} /></div>
 
       <div className="app-content min-w-0 flex flex-col min-h-dvh">
