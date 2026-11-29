@@ -839,20 +839,6 @@ html {
   backdrop-filter: blur(10px) saturate(160%);
   transition: opacity 260ms var(--ease-std);
 }
-/* Lo único que hay arriba: un velo SÓLIDO del color de fondo, de la altura
-   exacta de la barra de estado (0 en escritorio), para que la hora y la
-   batería no se lean encima del texto. Sin degradado ni desenfoque: Álvaro
-   no quiere franja difuminada arriba (2026-11-29). */
-.status-veil {
-  position: fixed;
-  inset-inline: 0;
-  top: 0;
-  height: env(safe-area-inset-top, 0px);
-  z-index: 39;
-  pointer-events: none;
-  background: var(--c-canvas);
-  transition: opacity 200ms var(--ease-std);
-}
 .edge-bottom {
   bottom: 0;
   height: calc(env(safe-area-inset-bottom, 0px) + 104px);
