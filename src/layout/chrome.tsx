@@ -212,9 +212,9 @@ export interface BackLink {
 
 /**
  * Barra superior: sin franja, degradado ni desenfoque (Álvaro no la quiere).
- * Solo botones de cristal que flotan sobre el contenido. Lo único que tapa
- * es la barra de estado (`.status-veil`, color de fondo sólido), para que la
- * hora y la batería no se lean encima del texto.
+ * Solo botones de cristal que flotan sobre el contenido; nada tapa la barra
+ * de estado (un velo sólido ahí también se veía como franja sobre el fondo
+ * con color).
  *
  * - A la izquierda, la vuelta atrás cuando la hay.
  * - A la derecha, buscar, el asistente y el avatar (Ajustes).
@@ -224,7 +224,6 @@ export interface BackLink {
  */
 export function TopBar({
   collapsed,
-  scrolled,
   back,
   actions,
 }: {
@@ -238,7 +237,6 @@ export function TopBar({
   return createPortal(
     <>
       <PadToolbar back={back} actions={actions} />
-      <div aria-hidden className="status-veil" style={{ opacity: scrolled ? 1 : 0 }} />
       <div className="lg:hidden fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] pointer-events-none">
         <div
           className="relative flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
