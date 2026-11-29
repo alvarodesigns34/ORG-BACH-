@@ -127,7 +127,13 @@
   --dur-slow: 520ms;
 
   /* Zona segura superior, legible desde JS (barra compacta). */
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-top: var(--app-top);
+
+  /* App instalada en iOS/iPadOS 26: el sistema desenfoca la barra de estado
+     y unos 40 pt por debajo, y no se puede apagar. Todo lo de arriba baja
+     ese hueco para no quedar borroso en reposo. En Safari y escritorio, 0. */
+  --top-clear: 0px;
+  --app-top: calc(env(safe-area-inset-top, 0px) + var(--top-clear));
 
   /* Barra lateral del iPad: ancho y hueco que deja al contenido. */
   --sidebar-w: 280px;
@@ -806,6 +812,23 @@ html {
   animation: ambient-breathe 26s ease-in-out infinite;
   will-change: transform;
 }
+/* App instalada: iOS/iPadOS 26 tiñe y desenfoca la franja de arriba con el
+   color de fondo de la página (no se puede apagar). Si ahí el fondo es ese
+   mismo color liso, el tinte no se distingue: la luz de color empieza más
+   abajo. (.ambient sobresale un 6 % por arriba: de ahí el 6vh.) */
+html.is-standalone {
+  --top-clear: 40px;
+}
+html.is-standalone .ambient {
+  -webkit-mask-image: linear-gradient(
+    transparent calc(6vh + env(safe-area-inset-top, 0px) + 40px),
+    #000 calc(6vh + env(safe-area-inset-top, 0px) + 160px)
+  );
+  mask-image: linear-gradient(
+    transparent calc(6vh + env(safe-area-inset-top, 0px) + 40px),
+    #000 calc(6vh + env(safe-area-inset-top, 0px) + 160px)
+  );
+}
 
 /* Controles fijos de arriba (asistente, avatar, volver): siempre nítidos, en
    una capa por encima del desenfoque del borde. */
@@ -838,23 +861,6 @@ html {
   -webkit-backdrop-filter: blur(10px) saturate(160%);
   backdrop-filter: blur(10px) saturate(160%);
   transition: opacity 260ms var(--ease-std);
-}
-/* Banda lisa arriba, en vez del desenfoque que iOS/iPadOS 26 dibuja bajo la
-   barra de estado en las apps de la pantalla de inicio. WebKit solo lo quita
-   si en el centro del borde superior hay un elemento FIJO, a lo ancho
-   (≥ 90 %), de color OPACO y sin backdrop-filter; con más de 10 px de alto
-   para que lea su color. Por eso es opaco, no deja pasar los toques (un
-   elemento sin toques puede no contar) y queda por debajo de los botones de
-   arriba (z-40). En Estudio toma el color del borde del mapa (--top-edge).
-   Ver github.com/rexdotsh/ios-pwa-top-blur. */
-.top-edge-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: max(env(safe-area-inset-top, 0px), 12px);
-  z-index: 39;
-  background-color: var(--top-edge, var(--c-canvas));
 }
 .edge-bottom {
   bottom: 0;
@@ -1416,7 +1422,7 @@ html {
   font: 600 0.875rem/1.2 system-ui, -apple-system, sans-serif;
 }
 .skip-link:focus {
-  top: max(0.75rem, env(safe-area-inset-top));
+  top: max(0.75rem, var(--app-top));
 }
 
 .study-action-link {

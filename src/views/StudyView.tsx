@@ -196,9 +196,7 @@ export default function StudyView() {
     const prev = { html: html.style.backgroundColor, body: body.style.backgroundColor }
     html.style.backgroundColor = edgeColor
     body.style.backgroundColor = edgeColor
-    html.style.setProperty('--top-edge', edgeColor)
     return () => {
-      html.style.removeProperty('--top-edge')
       metas.forEach((m, i) => before[i] !== null && m.setAttribute('content', before[i]!))
       html.style.backgroundColor = prev.html
       body.style.backgroundColor = prev.body

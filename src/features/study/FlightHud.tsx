@@ -620,7 +620,7 @@ export function MapToolbar({
       initial={{ opacity: 0, x: 10 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ ...spring.smooth, delay: 0.3 }}
-      className="study-chrome study-map-toolbar absolute z-20 right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] flex items-start gap-3"
+      className="study-chrome study-map-toolbar absolute z-20 right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,var(--app-top))] flex items-start gap-3"
     >
       <div className="relative">
         <AnimatePresence>
@@ -639,7 +639,7 @@ export function MapToolbar({
             </Popover>
           )}
           {open === 'sonido' && (
-            <Popover key="sonido" className="w-[328px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain no-scrollbar">
+            <Popover key="sonido" className="w-[328px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem-var(--app-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain no-scrollbar">
               <SoundPanel
                 wave={wave}
                 onWave={onWave}
@@ -763,7 +763,7 @@ export function FlightHud({
         initial={{ opacity: 0, y: -10 }}
         animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
         transition={{ ...spring.smooth, delay: ready ? 0.05 : 0 }}
-        className="study-chrome absolute z-10 left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))]"
+        className="study-chrome absolute z-10 left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,var(--app-top))]"
       >
         <div className="liquid rounded-full">
           <RoundButton label="Salir (el vuelo sigue en el aire)" onClick={onExit}>

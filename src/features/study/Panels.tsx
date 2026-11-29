@@ -44,7 +44,7 @@ export function SidePanel({ children }: { children: ReactNode }) {
       transition={spring.smooth}
       className={cx(
         'study-side-panel',
-        'absolute z-10 left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))]',
+        'absolute z-10 left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,var(--app-top))]',
         'bottom-[max(1rem,env(safe-area-inset-bottom))] w-[min(380px,calc(100vw-2rem))]',
       )}
     >

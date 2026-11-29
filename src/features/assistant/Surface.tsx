@@ -151,8 +151,8 @@ export function AssistantSurface({
     ? {
         left: 0,
         right: 0,
-        top: `calc(${viewport.top}px + max(env(safe-area-inset-top), 12px) + 6px)`,
-        height: `calc(${viewport.height}px - max(env(safe-area-inset-top), 12px) - 6px)`,
+        top: `calc(${viewport.top}px + max(var(--app-top), 12px) + 6px)`,
+        height: `calc(${viewport.height}px - max(var(--app-top), 12px) - 6px)`,
       }
     : {
         left: '50%',
