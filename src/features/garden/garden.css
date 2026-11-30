@@ -42,3 +42,31 @@
     radial-gradient(55% 50% at 50% 62%, rgb(255 255 255 / .1), transparent 70%),
     radial-gradient(80% 60% at 50% 100%, rgb(52 199 89 / .14), transparent 70%);
 }
+.gold-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gold-twinkle 2.8s ease-in-out infinite;
+}
+.gold-twinkle:nth-of-type(2) { animation-delay: .9s; }
+.gold-twinkle:nth-of-type(3) { animation-delay: 1.7s; }
+@keyframes gold-twinkle {
+  0%, 100% { opacity: .3; transform: scale(.6); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gold-twinkle { animation: none; opacity: .8; }
+}
+/* Balda de madera clara bajo cada fila de macetas. */
+.garden-plank { padding-bottom: 10px; }
+.garden-plank::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #e4c9a6 0%, #caa57c 60%, #b38c63 100%);
+  box-shadow: 0 6px 14px -6px rgb(90 60 30 / .45), inset 0 1px 0 rgb(255 255 255 / .55);
+}
+[data-theme='dark'] .garden-plank::after {
+  background: linear-gradient(180deg, #8a6a4c 0%, #6c4f36 60%, #573e2a 100%);
+}

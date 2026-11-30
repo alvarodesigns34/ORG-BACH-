@@ -14,6 +14,7 @@ export type RouteId =
   | 'tareas'
   | 'calendario'
   | 'estudio'
+  | 'jardin'
   | 'asignaturas'
   | 'notas'
   | 'examenes'
@@ -26,6 +27,7 @@ export const ROUTE_IDS: RouteId[] = [
   'tareas',
   'calendario',
   'estudio',
+  'jardin',
   'asignaturas',
   'notas',
   'examenes',

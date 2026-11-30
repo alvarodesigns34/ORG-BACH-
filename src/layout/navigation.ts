@@ -8,6 +8,7 @@ import {
   House,
   Plane,
   Settings,
+  Sprout,
   Target,
   type LucideIcon,
 } from 'lucide-react'
@@ -27,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'tareas', label: 'Tareas', icon: CircleCheckBig, group: 'dia' },
   { id: 'calendario', label: 'Calendario', icon: CalendarDays, group: 'dia' },
   { id: 'estudio', label: 'Estudio', icon: Plane, group: 'dia' },
+  { id: 'jardin', label: 'Jardín', icon: Sprout, group: 'dia' },
   { id: 'asignaturas', label: 'Asignaturas', icon: BookOpen, group: 'academico' },
   { id: 'notas', label: 'Notas', icon: GraduationCap, group: 'academico' },
   { id: 'examenes', label: 'Exámenes', icon: ClipboardCheck, group: 'academico' },
@@ -58,6 +60,7 @@ export const NAV_TINTS: Record<RouteId, string> = {
   tareas: '#5856d6',
   calendario: '#ff3b30',
   estudio: '#0a8f86',
+  jardin: '#34c759',
   asignaturas: '#ff9500',
   notas: '#af52de',
   examenes: '#0a6fb0',
