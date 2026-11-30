@@ -133,7 +133,7 @@ export function CreateMenu({ tinted = true }: { tinted?: boolean }) {
 
 /**
  * «+» del iPhone, arriba a la izquierda (en espejo del avatar y el
- * asistente). Un disco de cristal tintado y fijo: no se mueve al desplazarse.
+ * asistente). Un disco de cristal tintado; se va con la página al bajar.
  * Tocar abre «Apuntar»; mantener (o flecha abajo) gira el «+» a «×» y
  * despliega hacia abajo el menú completo, que brota del propio botón.
  */
@@ -444,10 +444,12 @@ export interface BackLink {
  * - A la izquierda, la vuelta atrás cuando la hay y el «+» de crear.
  * - A la derecha, buscar, el asistente y el avatar (Ajustes).
  *
- * Todo queda fijo al desplazarse: no acompaña al contenido.
+ * Forman parte de la página (Álvaro, 30-11): están arriba del todo y al
+ * bajar se van con el contenido; al volver arriba reaparecen. Por eso son
+ * `absolute` respecto al documento y no `fixed`.
  *
- * Va en un portal: la entrada animada de cada sección usa `transform`, y un
- * elemento fijo dentro de un ancestro transformado se mueve con él.
+ * Va en un portal a body: la entrada animada de cada sección usa
+ * `transform`, y dentro de ella la posición se mediría desde la sección.
  */
 export function TopBar({
   collapsed,
@@ -464,7 +466,7 @@ export function TopBar({
   return createPortal(
     <>
       <PadToolbar back={back} actions={actions} />
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 pt-[var(--app-top)] pointer-events-none">
+      <div className="lg:hidden absolute top-0 inset-x-0 z-40 pt-[var(--app-top)] pointer-events-none">
         <div
           className="relative flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
           style={{ height: TOP_BAR }}
@@ -510,7 +512,7 @@ function PadToolbar({
   const { openAssistant, openSearch } = useChrome()
   return (
     <>
-      <div className="app-toolbar hidden lg:block fixed top-0 right-0 z-40 pt-[max(0.75rem,var(--app-top))] pointer-events-none">
+      <div className="app-toolbar hidden lg:block absolute top-0 right-0 z-40 pt-[max(0.75rem,var(--app-top))] pointer-events-none">
         <div className="relative flex items-center justify-between gap-2 h-11 pl-3 pr-[max(0.75rem,env(safe-area-inset-right))]">
           <div className="chrome-controls flex items-center gap-2">
             <AnimatePresence initial={false}>
