@@ -14,6 +14,7 @@ import { Page, PageHeader } from '@/layout/AppShell'
 import { WeekSchedule } from '@/features/schedule/WeekSchedule'
 import { SubjectEditor } from '@/features/subjects/SubjectEditor'
 import { Button, Card, EmptyState, Numeral, cx } from '@/ui/primitives'
+import type { Subject } from '@/domain/types'
 
 export function SubjectsView() {
   const settings = useSettings()
@@ -99,13 +100,7 @@ export function SubjectsView() {
                   href={hrefFor('asignaturas', { id: subject.id })}
                   className="flex items-center gap-3.5 pl-4 pr-3 py-3 transition-colors duration-150 active:bg-fill hover:bg-fill/50"
                 >
-                  <span
-                    aria-hidden
-                    className="grid place-items-center size-10 rounded-full text-[0.8125rem] font-bold shrink-0"
-                    style={{ background: quietVar(subject.color), color: colorVar(subject.color) }}
-                  >
-                    {subject.shortName}
-                  </span>
+                  <SubjectMonogram subject={subject} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[1rem] font-medium text-ink truncate">
                       {subject.name}
@@ -167,13 +162,7 @@ export function SubjectsView() {
                         href={hrefFor('asignaturas', { id: subject.id })}
                         className="flex min-w-0 flex-1 items-center gap-3.5 pl-4 py-3 transition-colors duration-150 active:bg-fill hover:bg-fill/50"
                       >
-                        <span
-                          aria-hidden
-                          className="grid place-items-center size-10 rounded-full text-[0.8125rem] font-bold shrink-0 opacity-60"
-                          style={{ background: quietVar(subject.color), color: colorVar(subject.color) }}
-                        >
-                          {subject.shortName}
-                        </span>
+                        <SubjectMonogram subject={subject} className="opacity-60" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-[1rem] font-medium text-ink-2 truncate">{subject.name}</span>
                           <span className="block text-[0.8125rem] text-ink-3 truncate">
@@ -199,11 +188,35 @@ export function SubjectsView() {
         </section>
       )}
 
-      <div className="mt-8">
+      {/* Mismo ancho que la lista de arriba: los bordes derechos alinean. */}
+      <div className="mt-8 max-w-[760px]">
         <WeekSchedule />
       </div>
 
       <SubjectEditor open={creating} onClose={() => setCreating(false)} />
     </Page>
+  )
+}
+
+/**
+ * Insignia redonda de 40 px. La abreviatura guardada puede venir larga
+ * (importación, horario, asistente): aquí solo se adapta al pintar, sin tocar
+ * el dato. Hasta 3 letras a 13 px; 4-5 a 11 px; más largas, sus 3 primeras.
+ */
+function SubjectMonogram({ subject, className }: { subject: Subject; className?: string }) {
+  const raw = (subject.shortName || subject.name).trim()
+  const text = raw.length > 5 ? raw.slice(0, 3).toUpperCase() : raw
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        'grid place-items-center size-10 rounded-full font-bold shrink-0 leading-none tracking-tight',
+        text.length <= 3 ? 'text-[0.8125rem]' : 'text-[0.6875rem]',
+        className,
+      )}
+      style={{ background: quietVar(subject.color), color: colorVar(subject.color) }}
+    >
+      {text}
+    </span>
   )
 }

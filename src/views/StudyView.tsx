@@ -288,6 +288,12 @@ export default function StudyView() {
   useEffect(() => {
     if (!map) return
 
+    // «Tu ciudad»: punto azul con pulso en el origen mientras se elige el
+    // vuelo. En vuelo lo sustituye el avión (efecto de abajo).
+    if (stage === 'inicio' || stage === 'reserva' || stage === 'asiento' || stage === 'tarjeta') {
+      map.setOrigin(origin)
+    }
+
     if (stage === 'inicio') {
       map.setRange(null, 0)
       map.clearPins()
@@ -342,6 +348,7 @@ export default function StudyView() {
   useEffect(() => {
     if (!map || !flightFrom || !flightTo) return
     if (stage !== 'vuelo' && stage !== 'aterrizado') return
+    map.setOrigin(null)
     map.clearPins()
     map.setRange(null, 0)
     map.setHistory([])
@@ -367,7 +374,7 @@ export default function StudyView() {
       return
     }
     if (following && !active?.pausedAt && !document.hidden) {
-      map.follow(here, flightHeading(flightFrom, flightTo, prog), undefined, 1000)
+      map.follow(here, flightHeading(flightFrom, flightTo, prog))
     }
   }, [stage, map, flightFrom, flightTo, prog, following, active?.pausedAt])
 

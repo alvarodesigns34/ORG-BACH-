@@ -70,6 +70,8 @@ const sameLook = (a: MapLookOptions, b: MapLookOptions) =>
 
 /** Inclinación de la cámara en vuelo sobre la esfera: se ve el horizonte. */
 const FLIGHT_PITCH = 42
+/** Lo que el avión puede separarse del centro antes de reencuadrar. */
+const FOLLOW_SLACK_PX = 18
 /** Al despegar y aterrizar, más inclinada: como mirar por la ventanilla. */
 const LOW_PITCH = 58
 
@@ -91,7 +93,8 @@ const NIGHT_SIZE = 256
 
 function nightInkFor(look: MapLookOptions): NightInk {
   if (look.tone === 'dark') return { r: 0, g: 2, b: 10, alpha: 0.62 }
-  return { r: 10, g: 18, b: 42, alpha: 0.58 }
+  // 0,42 (antes 0,58): de día, la noche tapaba media Europa en gris pizarra.
+  return { r: 10, g: 18, b: 42, alpha: 0.42 }
 }
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -480,7 +483,6 @@ export class FlightMap {
         const pin = document.createElement('button')
         pin.type = 'button'
         pin.className = 'fm-pin'
-        pin.setAttribute('aria-label', `${d.airport.city}, ${d.minutes} minutos`)
         pin.innerHTML = `<span class="fm-pin-code">${d.airport.iata}</span><span class="fm-pin-city"></span>`
         el.appendChild(pin)
         pin.addEventListener('click', (event) => {
@@ -495,6 +497,9 @@ export class FlightMap {
       const pin = el.querySelector('.fm-pin')
       pin?.classList.toggle('is-selected', isSelected)
       pin?.setAttribute('aria-pressed', String(isSelected))
+      // Se actualiza siempre: el destino se conserva al cambiar la duración y
+      // VoiceOver leía los minutos antiguos.
+      pin?.setAttribute('aria-label', `${d.airport.city}, ${d.minutes} minutos`)
       el.style.zIndex = isSelected ? '3' : '1'
       const city = el.querySelector('.fm-pin-city')
       if (city) city.textContent = isSelected ? d.airport.city : ''
@@ -661,16 +666,27 @@ export class FlightMap {
    * Sobre la esfera la cámara va inclinada y orientada con la ruta, como
    * siguiendo al avión desde detrás; en plano, cenital y con el norte arriba.
    */
-  follow(place: LatLon, heading = 0, zoom?: number, duration = 950): void {
+  follow(place: LatLon, heading = 0, zoom?: number, duration = 2400): void {
     // Mientras dura la subida del despegue, seguir al avión la cortaría.
     if (Date.now() < this.climbUntil) return
+    // Con un reencuadre en marcha, no se encadena otro.
+    if (this.map.isMoving()) return
+    // En crucero el avión avanza menos de un píxel por segundo: mover la
+    // cámara cada segundo obligaba a redibujar el mapa entero sin parar
+    // (medido en Chromium: +50 % de hilo principal frente a no seguir). Solo
+    // se reencuadra cuando se ha separado del centro o ha girado.
+    if (zoom === undefined) {
+      const drift = this.map.project(ll(place)).dist(this.map.project(this.map.getCenter()))
+      const turn = Math.abs(((heading - this.map.getBearing() + 540) % 360) - 180)
+      if (drift < FOLLOW_SLACK_PX && (!this.look.globe || turn < 4)) return
+    }
     const tilt = this.look.globe ? { pitch: FLIGHT_PITCH, bearing: heading } : FlightMap.LEVEL
     this.move({
       center: ll(place),
       zoom: zoom ?? this.map.getZoom(),
       ...tilt,
       duration,
-      easing: (t: number) => t,
+      easing: (t: number) => t * t * (3 - 2 * t),
     })
   }
 

@@ -58,12 +58,14 @@ export function ExamPrepLine({ plan, color, className }: { plan: ExamPlan; color
         ) : todayDone ? (
           <>
             <span className="text-ok font-semibold">Hoy, hecho</span>
-            <span className="max-sm:hidden"> · {short(plan.studied)} de {short(plan.target)}</span>
+            <span> · {short(plan.studied)} de {short(plan.target)}</span>
           </>
         ) : (
           <>
-            <span className="font-semibold text-ink-2">Hoy {plan.todayLeft} min</span>
-            <span className="max-sm:hidden"> · {short(plan.studied)} de {short(plan.target)}</span>
+            {/* La barra sola, vacía, no decía nada en el iPhone: siempre
+                «cuánto toca hoy» y «cuánto llevas del total». */}
+            <span className="font-semibold text-ink-2">Repasa {short(plan.todayLeft)} hoy</span>
+            <span> · {short(plan.studied)} de {short(plan.target)}</span>
           </>
         )}
       </span>

@@ -185,7 +185,11 @@ export function Page({ children, className }: PageProps) {
   return (
     <div
       className={cx(
-        'page-enter mx-auto w-full max-w-[1180px]',
+        // Las vistas que fijan su ancho (Ajustes, Estadísticas…) lo pasan en
+        // `className`; con las dos clases a la vez ganaba siempre 1180 px y el
+        // contenido se estiraba de borde a borde en el iPad.
+        'page-enter mx-auto w-full',
+        !className?.includes('max-w-') && 'max-w-[1180px]',
         // En móvil, el hueco de arriba es el de la barra superior flotante.
         'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 pt-[3.75rem] lg:pt-[4.75rem] pb-6',
         className,

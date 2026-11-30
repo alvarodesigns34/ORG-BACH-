@@ -47,6 +47,8 @@ interface Palette {
   label: string
   labelStrong: string
   halo: string
+  /** Halo translúcido de los países: legible de día y discreto de noche. */
+  haloSoft: string
   waterLabel: string
 }
 
@@ -61,6 +63,7 @@ const PALETTE: Record<MapTone, Palette> = {
     label: '#6b6862',
     labelStrong: '#3d3b37',
     halo: 'rgba(230, 227, 220, 0.9)',
+    haloSoft: 'rgba(230, 227, 220, 0.5)',
     waterLabel: '#6a87a1',
   },
   // Noche con contraste: tierra gris pizarra y mar azul noche bien
@@ -74,6 +77,7 @@ const PALETTE: Record<MapTone, Palette> = {
     label: '#a3a4ad',
     labelStrong: '#d2d3da',
     halo: 'rgba(46, 48, 54, 0.92)',
+    haloSoft: 'rgba(46, 48, 54, 0.55)',
     waterLabel: '#5f82a3',
   },
 }
@@ -233,7 +237,13 @@ export function buildStyle({ kind, tone, labels, globe }: MapLookOptions): Style
         source: 'omt',
         'source-layer': 'place',
         maxzoom: 8,
-        filter: ['==', ['get', 'class'], 'country'],
+        // Con el planeta entero a la vista (zoom < 3,5) salían ~45 países en
+        // mayúsculas: solo los de rango 1 (~20); el resto, al acercarse.
+        filter: [
+          'all',
+          ['==', ['get', 'class'], 'country'],
+          ['any', ['>=', ['zoom'], 3.5], ['<=', ['get', 'rank'], 1]],
+        ],
         layout: {
           visibility,
           'text-field': NAME,
@@ -246,8 +256,9 @@ export function buildStyle({ kind, tone, labels, globe }: MapLookOptions): Style
         paint: {
           'text-color': strong,
           'text-opacity': 0.75,
-          'text-halo-color': halo,
-          'text-halo-width': 1.4,
+          // Halo a medias: sobre la noche, el halo opaco parecía una pegatina.
+          'text-halo-color': p.haloSoft,
+          'text-halo-width': 1.2,
         },
       },
     )

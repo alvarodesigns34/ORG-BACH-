@@ -26,7 +26,9 @@ interface GoalEditorProps {
 const TARGET_HINT: Record<GoalKind, { suffix: string; hint: string; step: number }> = {
   media: { suffix: '', hint: 'La nota media que quieres alcanzar.', step: 0.5 },
   tareas: { suffix: '', hint: 'Número de tareas completadas en el periodo.', step: 1 },
-  estudio: { suffix: 'min', hint: 'Minutos efectivos de los vuelos registrados.', step: 15 },
+  // Se escribe en horas (admite «1,5») y se guarda en minutos, como siempre:
+  // escribir «10» pensando en horas creaba un objetivo de 10 minutos.
+  estudio: { suffix: 'h', hint: 'Horas efectivas de los vuelos registrados (1,5 = hora y media).', step: 0.5 },
   manual: { suffix: '', hint: 'La cifra a la que quieres llegar.', step: 1 },
 }
 
@@ -53,7 +55,9 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
     setKind(goal?.kind ?? 'media')
     setScope(goal?.scope ?? 'trimestral')
     setTerm(goal?.term ?? '')
-    setTarget(goal ? toDecimalInput(goal.target) : '')
+    setTarget(
+      goal ? toDecimalInput(goal.kind === 'estudio' ? Math.round((goal.target / 60) * 100) / 100 : goal.target) : '',
+    )
     setSubjectId(goal?.subjectId ?? '')
     setTitle(goal?.title ?? '')
     setProgress(toDecimalInput(goal?.manualProgress))
@@ -74,7 +78,9 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
   }, [allowedScopes, scope])
 
   // El título se propone solo mientras el alumno no lo haya tocado.
-  const parsedTarget = parseDecimal(target)
+  const typed = parseDecimal(target)
+  // En los de estudio el campo va en horas; el objetivo, en minutos.
+  const parsedTarget = kind === 'estudio' && Number.isFinite(typed) ? Math.round(typed * 60) : typed
   useEffect(() => {
     if (touchedTitle || kind === 'manual' || !Number.isFinite(parsedTarget)) return
     const subject = subjects.find((s) => s.id === subjectId)
@@ -84,10 +90,6 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
   const submit = () => {
     if (!Number.isFinite(parsedTarget) || parsedTarget <= 0) {
       setError('Escribe la cifra a la que quieres llegar.')
-      return
-    }
-    if (kind === 'estudio' && !Number.isInteger(parsedTarget)) {
-      setError('Escribe un número entero de minutos.')
       return
     }
     if (kind === 'tareas' && !Number.isInteger(parsedTarget)) {
@@ -217,7 +219,7 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
                   aria-describedby={describedBy}
                   min={0}
                   suffix={spec.suffix || undefined}
-                  placeholder={kind === 'media' ? '9' : kind === 'estudio' ? '120' : '8'}
+                  placeholder={kind === 'media' ? '9' : kind === 'estudio' ? '2' : '8'}
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                 />

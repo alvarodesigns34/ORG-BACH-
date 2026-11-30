@@ -389,7 +389,13 @@ function MonthGrid({
   )
 
   return (
-    <div className="card overflow-hidden">
+    <div
+      className="card overflow-hidden"
+      // iPad horizontal: las 6 semanas caben sin desplazarse (la de hoy suele
+      // ir abajo). Alto disponible menos cabecera y fila de días, entre 6; con
+      // suelo para que quepan el número y un elemento (con más, la fila crece).
+      style={{ ['--cal-cell' as string]: 'max(4.5rem, calc((100dvh - 17.25rem - var(--app-top, 0px) - env(safe-area-inset-bottom, 0px)) / 6))' } as CSSProperties}
+    >
       <div className="grid grid-cols-7 px-1.5 lg:px-0 pt-3 pb-2 lg:pb-2.5">
         {headers.map((label, i) => (
           <abbr
@@ -435,7 +441,7 @@ function MonthGrid({
               className={cx(
                 'group relative flex flex-col items-center gap-1 pt-1.5 pb-1 rounded-[12px] text-left',
                 examColor && 'cal-exam',
-                'min-h-[3.375rem] lg:min-h-[7.25rem] lg:items-stretch lg:rounded-none lg:px-1.5 lg:pt-1.5 lg:pb-2',
+                'min-h-[3.375rem] lg:min-h-[var(--cal-cell)] lg:items-stretch lg:rounded-none lg:px-1.5 lg:pt-1.5 lg:pb-2',
                 // Líneas finas entre semanas y días, como el mes de Calendario.
                 'lg:border-t lg:border-hairline',
                 i % 7 !== 6 && 'lg:border-r',

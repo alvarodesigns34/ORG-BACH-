@@ -113,7 +113,7 @@ export function WeekSchedule() {
           outdated ? (
             <Button size="sm" onClick={load}>
               <Download className="size-3.5" />
-              Actualizar
+              Actualizar horario
             </Button>
           ) : undefined
         }
@@ -126,7 +126,7 @@ export function WeekSchedule() {
           options={week.map(({ day, label }) => ({ value: String(day), label: label.slice(0, 3) }))}
         />
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 max-w-[1180px]">
+      <div className="grid gap-4 md:grid-cols-2">
         {week.map(({ day, label, classes }) => (
           <Card key={label} flush className={cx('overflow-hidden', String(day) !== shown && 'max-sm:hidden')}>
             <h3 className="px-4 pt-3.5 pb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-sm:hidden">
