@@ -168,7 +168,12 @@
   inset: -16px;
   border-radius: 50%;
   background: rgb(0 100 210 / 0.25);
-  animation: fm-pulse 2.6s var(--ease-out) infinite;
+  /* Late unas veces al aparecer y se queda como un halo quieto: un latido
+     infinito sobre el globo obligaba a recomponer el mapa y todo el cristal
+     de encima sin parar (medido 30-11: ~2 s de CPU por segundo en reposo). */
+  animation: fm-pulse 2.6s var(--ease-out) 4;
+  transform: scale(0.85);
+  opacity: 0.45;
 }
 @keyframes fm-pulse {
   from {

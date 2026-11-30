@@ -10,7 +10,9 @@
 [data-theme='dark'] .plant-art.is-silhouette { opacity: .22; }
 .plant-sway {
   transform-origin: 50px 95px;
-  animation: plant-sway 7s ease-in-out infinite;
+  /* Se mece unas cuantas veces al entrar y se queda quieta: un vaivén
+     infinito obliga a redibujar sin parar (batería y fluidez en iPhone). */
+  animation: plant-sway 7s ease-in-out 3;
 }
 @keyframes plant-sway {
   0%, 100% { transform: rotate(-1.1deg); }
@@ -45,7 +47,7 @@
 .gold-twinkle {
   transform-box: fill-box;
   transform-origin: center;
-  animation: gold-twinkle 2.8s ease-in-out infinite;
+  animation: gold-twinkle 2.8s ease-in-out 4;
 }
 .gold-twinkle:nth-of-type(2) { animation-delay: .9s; }
 .gold-twinkle:nth-of-type(3) { animation-delay: 1.7s; }

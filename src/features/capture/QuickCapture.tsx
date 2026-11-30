@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarPlus, NotebookPen, Sparkles } from 'lucide-react'
 
-import { addDays, relativeDay } from '@/domain/dates'
+import { addDays, dueDayLabel, dueDayPhrase } from '@/domain/dates'
 import { colorVar, quietVar } from '@/domain/palette'
 import { formatGrade } from '@/domain/grades'
 import { parseQuickGrade, parseQuickTask, subjectFromSchedule } from '@/domain/quickCapture'
@@ -93,7 +93,7 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
         },
       })
       haptic('success')
-      toast({ text: `Tarea apuntada${dueDate ? ` para ${relativeDay(dueDate, today).toLowerCase()}` : ''}` })
+      toast({ text: dueDate ? `Tarea apuntada ${dueDayPhrase(dueDate, today)}` : 'Tarea apuntada, sin fecha' })
       onClose()
       return
     }
@@ -231,7 +231,7 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
             ))}
             {dueDate && dueDate !== today && dueDate !== tomorrow && (
               <span className={chip(true)}>
-                {relativeDay(dueDate, today)}
+                {dueDayLabel(dueDate, today)}
                 {task?.dueTime ? ` · ${task.dueTime}` : ''}
               </span>
             )}
