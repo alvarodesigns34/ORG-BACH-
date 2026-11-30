@@ -132,9 +132,10 @@ export function ExamsView() {
       <PageHeader
         title="Exámenes"
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)} className="max-lg:hidden">
+          <Button variant="primary" onClick={() => setCreating(true)}>
             <CalendarPlus className="size-4" strokeWidth={2.3} />
-            Nuevo examen
+            <span className="hidden sm:inline">Nuevo examen</span>
+            <span className="sm:hidden">Examen</span>
           </Button>
         }
         subtitle={

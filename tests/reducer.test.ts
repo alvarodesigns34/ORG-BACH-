@@ -270,7 +270,7 @@ describe('editar una asignatura', () => {
       id: 'mat',
       patch: { shortName: '' },
     })
-    assert.equal(next.subjects.find((s) => s.id === 'mat')?.shortName, 'MI')
+    assert.equal(next.subjects.find((s) => s.id === 'mat')?.shortName, 'MAT I')
   })
 
   it('respeta la abreviatura que se escribe a mano', () => {

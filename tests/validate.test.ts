@@ -67,7 +67,7 @@ describe('parseSubject', () => {
   it('deriva la abreviatura cuando falta, igual que al crearla a mano', () => {
     // Sin esto, una asignatura importada de una versión antigua se queda con
     // la insignia vacía en la ficha, porque solo el reducer la rellenaba.
-    assert.equal(parseSubject(valid)?.shortName, 'MI')
+    assert.equal(parseSubject(valid)?.shortName, 'MAT I')
   })
 
   it('respeta la abreviatura si ya viene puesta', () => {
@@ -75,8 +75,8 @@ describe('parseSubject', () => {
   })
 
   it('una abreviatura vacía se deriva, no se deja en blanco', () => {
-    assert.equal(parseSubject({ ...valid, shortName: '' })?.shortName, 'MI')
-    assert.equal(parseSubject({ ...valid, shortName: '   ' })?.shortName, 'MI')
+    assert.equal(parseSubject({ ...valid, shortName: '' })?.shortName, 'MAT I')
+    assert.equal(parseSubject({ ...valid, shortName: '   ' })?.shortName, 'MAT I')
   })
 
   it('rechaza una nota objetivo negativa', () => {

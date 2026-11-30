@@ -559,6 +559,7 @@ function PadToolbar({
               type="button"
               onClick={() => {
                 haptic()
+                primeKeyboard()
                 openSearch()
               }}
               aria-label="Buscar en Órbita (⌘K)"
@@ -638,7 +639,8 @@ export function ChromeActions({
             data-liquid=""
             onClick={() => {
               haptic()
-              openSearch()
+              primeKeyboard()
+          openSearch()
             }}
             aria-label="Buscar en Órbita"
             className="pressable relative z-[2] grid place-items-center w-11 h-11 rounded-full text-ink"
@@ -669,6 +671,7 @@ export function ChromeActions({
         data-liquid=""
         onClick={() => {
           haptic()
+          primeKeyboard()
           openSearch()
         }}
         aria-label="Buscar en Órbita"

@@ -306,6 +306,20 @@
   --c-accent-quiet: #2c2c2e;
 }
 
+/* Luz ambiente por color: a igual porcentaje, un violeta, un rosa o un
+   naranja se ven mucho más fuertes que el azul (más croma). Se rebaja la
+   mezcla para que todos tiñan el fondo con la misma presencia. */
+:root[data-accent='indigo'] { --amb-a: 26%; --amb-b: 17%; --amb-c: 12%; }
+:root[data-accent='violeta'],
+:root[data-accent='rosa'] { --amb-a: 17%; --amb-b: 11%; --amb-c: 8%; }
+:root[data-accent='naranja'],
+:root[data-accent='verde'] { --amb-a: 20%; --amb-b: 13%; --amb-c: 9%; }
+:root[data-theme='dark'][data-accent='indigo'] { --amb-a: 32%; --amb-b: 19%; --amb-c: 13%; }
+:root[data-theme='dark'][data-accent='violeta'],
+:root[data-theme='dark'][data-accent='rosa'] { --amb-a: 26%; --amb-b: 15%; --amb-c: 10%; }
+:root[data-theme='dark'][data-accent='naranja'],
+:root[data-theme='dark'][data-accent='verde'] { --amb-a: 28%; --amb-b: 16%; --amb-c: 11%; }
+
 /* Texto grande: todo va en rem, así que basta con subir la base (17 px, el
    «Grande» de iOS). Los márgenes crecen con él, como en las apps nativas. */
 :root[data-text='grande'] {
@@ -1069,10 +1083,24 @@ html.is-standalone .ambient {
 
 /* Enlace de cabecera de grupo («Ver todas», «Añadir»). */
 .group-link {
+  position: relative;
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--c-accent);
   border-radius: 6px;
+}
+/* Zona táctil de 44 × 44 pt (Apple) sin agrandar lo que se ve: un pseudo-
+   elemento invisible centrado. El elemento tiene que estar posicionado. */
+.group-link::after,
+.hit::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
   .group-link:hover {
@@ -1965,12 +1993,17 @@ button:active > .switch-thumb {
 }
 .grade-ruler-label {
   bottom: calc(var(--row, 0) * 1.375rem);
+  /* Más fácil de acertar con el dedo (las filas van a 22 px, así que no
+     llega a 44: la lista de arriba es el acceso principal). */
+  min-width: 34px;
+  padding-inline: 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   animation: ruler-label 520ms var(--ease-out) both;
 }
 .grade-ruler-stem {
+  pointer-events: none;
   order: 2;
   width: 1px;
   height: calc(0.5rem + var(--row, 0) * 1.375rem);
@@ -2785,4 +2818,18 @@ button:active > .switch-thumb {
     inset 0 1px 0.5px rgb(255 255 255 / 0.45),
     0 0 0 2.5px var(--pane-solid),
     0 0 0 4.5px var(--sw);
+}
+
+/* Aviso del almacenamiento dentro de la app: tarjeta flotante centrada en el
+   área de contenido (a la derecha de la barra lateral en el iPad). */
+.storage-float {
+  left: 50%;
+  width: min(34rem, calc(100% - 2rem));
+  transform: translateX(-50%);
+}
+@media (min-width: 1024px) {
+  .storage-float {
+    left: calc(var(--content-left, 0px) + (100% - var(--content-left, 0px)) / 2);
+    width: min(34rem, calc(100% - var(--content-left, 0px) - 3rem));
+  }
 }

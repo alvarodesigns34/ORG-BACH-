@@ -203,7 +203,7 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
                     title={option.label}
                     onClick={() => setColor(option.id)}
                     className={cx(
-                      'size-8 rounded-full grid place-items-center transition-transform duration-150',
+                      'hit relative size-9 rounded-full grid place-items-center transition-transform duration-150',
                       'border-2',
                       active ? 'border-ink scale-110' : 'border-transparent hover:scale-105',
                     )}

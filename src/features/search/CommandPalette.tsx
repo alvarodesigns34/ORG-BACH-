@@ -445,7 +445,7 @@ export function CommandPalette({
   }, [results])
 
   return (
-    <Modal open={open} onClose={onClose} title="Buscar en Órbita" size="md">
+    <Modal open={open} onClose={onClose} title="Buscar en Órbita" size="md" keyboard>
       <div className="flex flex-col gap-3">
         <div className="relative">
           <Search
@@ -474,7 +474,8 @@ export function CommandPalette({
                 activeItem.run()
               }
             }}
-            placeholder="Busca tareas, exámenes, asignaturas… o escribe para crear"
+            data-autofocus
+            placeholder="Buscar o crear…"
             className="glass-input w-full h-11 rounded-full pl-10 pr-10 text-[1rem] text-ink placeholder:text-ink-3 focus:outline-none"
           />
           {query && (

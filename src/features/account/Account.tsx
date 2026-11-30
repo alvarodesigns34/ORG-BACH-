@@ -144,7 +144,7 @@ export function AuthForm({ onDone }: { onDone?: () => void }) {
             type="button"
             onClick={forgot}
             disabled={busy}
-            className="text-[0.8125rem] font-medium text-accent hover:underline underline-offset-4"
+            className="hit relative py-2 text-[0.8125rem] font-medium text-accent hover:underline underline-offset-4"
           >
             ¿Has olvidado la contraseña?
           </button>

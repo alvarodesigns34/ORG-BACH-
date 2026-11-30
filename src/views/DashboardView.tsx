@@ -657,7 +657,10 @@ function WidgetCard({
   className,
   style,
   outside,
+  natural,
 }: {
+  /** La tarjeta mide lo que su contenido, sin estirarse al alto de la fila. */
+  natural?: boolean
   id: HomeWidgetId
   action?: ReactNode
   children?: ReactNode
@@ -687,7 +690,7 @@ function WidgetCard({
     <section className="h-full flex flex-col min-w-0" aria-label={meta.label}>
       <header className="flex items-center justify-between gap-2 px-1 pb-2 min-h-[2.25rem]">
         {meta.href ? (
-          <a href={meta.href} className="group pressable flex items-center gap-1 min-w-0 rounded-full">
+          <a href={meta.href} className="group pressable hit relative flex items-center gap-1 min-w-0 rounded-full">
             {title}
           </a>
         ) : (
@@ -697,7 +700,7 @@ function WidgetCard({
       </header>
       {outside}
       {children !== undefined && (
-        <div className={cx('card flex-1 flex flex-col overflow-hidden', className)} style={style}>
+        <div className={cx('card flex flex-col overflow-hidden', !natural && 'flex-1', className)} style={style}>
           <div className={cx('flex-1 min-h-0 flex flex-col', !flush && 'p-[1.125rem]')}>{children}</div>
         </div>
       )}
@@ -734,7 +737,7 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
 
   if (!anySchedule) {
     return (
-      <WidgetCard id="ahora">
+      <WidgetCard id="ahora" natural>
         {/* Una fila: sin horario no hay nada urgente aquí, y no debe
             empujar «Para hoy» y los exámenes fuera de la primera pantalla. */}
         <div className="flex items-center gap-3 pt-0.5">
@@ -777,7 +780,7 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
   if (classes.length === 0 || (!status.current && !status.next)) {
     const upcoming = nextSchoolDay()
     return (
-      <WidgetCard id="ahora">
+      <WidgetCard id="ahora" natural>
         <p className="display text-[1.1875rem] sm:text-[1.375rem] leading-tight mt-0.5">
           {classes.length === 0 ? 'Hoy no tienes clase' : 'Clases terminadas por hoy'}
         </p>
@@ -852,6 +855,36 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
           />
         )}
       </div>
+
+      {/* --- iPad: lo que queda del día, en lista. La tarjeta es tan alta como
+          «Para hoy» y sin esto quedaba un hueco vacío en medio. --- */}
+      {(() => {
+        const rest = classes.filter((c) => c.end > minutes && c.slot.id !== focus?.slot.id).slice(0, 4)
+        if (rest.length === 0) return null
+        return (
+          <ul className="max-lg:hidden mt-5 flex flex-col" aria-label="Siguientes clases">
+            {rest.map((item) => (
+              <li
+                key={item.slot.id}
+                className="flex items-center gap-3 py-2.5 border-t border-[var(--c-hairline)] first:border-t-0"
+              >
+                <span
+                  aria-hidden
+                  className="size-2.5 rounded-full shrink-0"
+                  style={{ background: colorVar(item.subject.color) }}
+                />
+                <span className="flex-1 min-w-0 truncate text-[0.9375rem] font-medium text-ink">
+                  {item.subject.name}
+                </span>
+                <span className="text-[0.8125rem] text-ink-3 tabular-nums shrink-0">
+                  {item.slot.start}–{item.slot.end}
+                  {item.slot.room ? ` · ${item.slot.room}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      })()}
 
       {/* --- El día, de la primera clase a la última --- */}
       <div className="mt-auto pt-5" aria-hidden>

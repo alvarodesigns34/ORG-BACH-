@@ -354,7 +354,7 @@ export function Modal({
                     label="Cerrar"
                     variant="secondary"
                     onClick={onClose}
-                    className="shrink-0 !size-10"
+                    className="shrink-0 !size-11"
                   >
                     <X className="size-[19px]" strokeWidth={2.4} />
                   </IconButton>

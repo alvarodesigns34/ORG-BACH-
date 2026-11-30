@@ -434,7 +434,7 @@ function MonthGrid({
               style={examColor ? ({ ['--exam' as string]: examColor } as CSSProperties) : undefined}
               type="button"
               onClick={() => onSelect(day)}
-              aria-label={`${formatDayMonth(day)}${items.length ? `, ${items.length} elementos` : ', sin nada'}`}
+              aria-label={`${formatDayMonth(day)}${items.length ? `, ${items.length} ${items.length === 1 ? 'elemento' : 'elementos'}` : ', sin nada'}`}
               aria-current={isToday ? 'date' : undefined}
               aria-pressed={isSelected}
               data-drop-day={day}
@@ -613,7 +613,7 @@ function WeekColumns({
               key={day}
               type="button"
               onClick={() => onSelect(day)}
-              aria-label={`${formatDayMonth(day)}${items.length ? `, ${items.length} elementos` : ', sin nada'}`}
+              aria-label={`${formatDayMonth(day)}${items.length ? `, ${items.length} ${items.length === 1 ? 'elemento' : 'elementos'}` : ', sin nada'}`}
               aria-current={isToday ? 'date' : undefined}
               aria-pressed={day === selected}
               data-drop-day={day}
