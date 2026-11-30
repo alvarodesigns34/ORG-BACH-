@@ -67,7 +67,7 @@ setRoutePreloader((route) => {
 })
 
 /** En orden de uso probable. El globo de Estudio se precalienta aparte (ver `prewarm`). */
-const IDLE_ORDER = [CommandPalette, TasksView, CalendarView, StudyView, GradesView, ExamsView, SubjectDetailView, StatsView, GoalsView, SettingsView]
+const IDLE_ORDER = [CommandPalette, TasksView, CalendarView, GardenView, StudyView, GradesView, ExamsView, SubjectDetailView, StatsView, GoalsView, SettingsView]
 
 function preloadViews(): () => void {
   let cancel = () => {}

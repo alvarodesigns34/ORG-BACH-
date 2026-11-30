@@ -12,7 +12,6 @@ import {
   PlaneTakeoff,
   Plus,
   Search,
-  Sparkles,
   Sun,
   Target,
   X,
@@ -27,7 +26,7 @@ import { hrefFor, studyHref } from '@/router'
 import { useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
 import { useSubjectMap } from '@/state/selectors'
 import { NAV_ITEMS } from '@/layout/navigation'
-import type { CreateKind } from '@/layout/chrome'
+import { AssistantIcon, type CreateKind } from '@/layout/chrome'
 import { Modal } from '@/ui/Modal'
 import { spring } from '@/ui/motion'
 import { useToast } from '@/ui/Toast'
@@ -164,7 +163,7 @@ export function CommandPalette({
           group: 'Acciones rápidas',
           label: 'Abrir Asistente',
           badge: 'A',
-          icon: <Sparkles className="size-4 text-accent" />,
+          icon: <AssistantIcon className="size-4" />,
           keywords: 'asistente ia voz preguntar',
           run: () => {
             onClose()

@@ -68,7 +68,7 @@ import { useStore } from '@/state/StoreProvider'
 import { useSync } from '@/sync/useSync'
 import { Modal } from '@/ui/Modal'
 import { haptic, scrollBehavior, spring } from '@/ui/motion'
-import { Button, cx } from '@/ui/primitives'
+import { Button, Segmented, cx } from '@/ui/primitives'
 
 import './assistant.css'
 import { ConversationList } from './ConversationList'
@@ -1315,25 +1315,17 @@ function Welcome({
 
 /** Curso (con tus datos) o charla libre (cualquier tema, sin tus datos). */
 function ModeSwitch({ free, onChange }: { free: boolean; onChange: (free: boolean) => void }) {
-  const options = [
-    { free: false, label: 'Con mi curso' },
-    { free: true, label: 'Charla libre' },
-  ]
   return (
-    <div role="radiogroup" aria-label="Modo del asistente" className="segmented grid grid-cols-2 p-[3px] rounded-full text-[0.875rem] font-semibold">
-      {options.map((option) => (
-        <button
-          key={option.label}
-          type="button"
-          role="radio"
-          aria-checked={free === option.free}
-          onClick={() => onChange(option.free)}
-          className={cx('pressable px-4 h-9 rounded-full transition-colors duration-200', free === option.free ? 'lens text-ink' : 'text-ink-3')}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Modo del asistente"
+      size="sm"
+      value={free ? 'libre' : 'curso'}
+      onChange={(mode) => onChange(mode === 'libre')}
+      options={[
+        { value: 'curso', label: 'Con mi curso' },
+        { value: 'libre', label: 'Charla libre' },
+      ]}
+    />
   )
 }
 

@@ -45,11 +45,11 @@ export const NAV_GROUPS: { id: NavItem['group']; label: string }[] = [
 
 /**
  * Las secciones de la barra inferior en el iPhone; el resto va en «Más».
- * Son tres para dejar el centro al «+»: Inicio y Tareas a la izquierda,
- * Agenda y Más a la derecha. Estudio (Focus Flight) se usa en el iPad y en
- * el iPhone queda el primero de «Más».
+ * El Jardín ocupa el centro (donde antes iba el «+», que ahora vive arriba a
+ * la izquierda): Inicio y Tareas a un lado, Agenda y Más al otro. Estudio
+ * (Focus Flight) se usa en el iPad y en el iPhone queda el primero de «Más».
  */
-export const MOBILE_PRIMARY: RouteId[] = ['inicio', 'tareas', 'calendario']
+export const MOBILE_PRIMARY: RouteId[] = ['inicio', 'tareas', 'jardin', 'calendario']
 
 /**
  * Color de cada sección en las listas con icono (hoja «Más», menú lateral),
