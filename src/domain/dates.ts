@@ -163,6 +163,31 @@ export function relativeDay(day: DateISO, from: DateISO = today()): string {
   return `Hace ${Math.abs(diff)} días`
 }
 
+/**
+ * El día de una fecha de entrega, como se diría en voz alta: «Hoy»,
+ * «Mañana», «Pasado mañana», «Viernes» (dentro de la semana que viene) o
+ * «12 de diciembre». `relativeDay` cuenta días («En 4 días»), que sirve para
+ * una cuenta atrás pero no para decir cuándo es algo.
+ */
+export function dueDayLabel(day: DateISO, from: DateISO = today()): string {
+  const diff = daysUntil(day, from)
+  if (diff >= -1 && diff <= 2) return relativeDay(day, from)
+  const date = parseDay(day)
+  if (diff > 2 && diff < 7) {
+    const w = WEEKDAYS_LONG[date.getDay()]
+    return w.charAt(0).toUpperCase() + w.slice(1)
+  }
+  return `${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}`
+}
+
+/** «para hoy», «para el viernes», «para el 12 de diciembre». */
+export function dueDayPhrase(day: DateISO, from: DateISO = today()): string {
+  const diff = daysUntil(day, from)
+  const label = dueDayLabel(day, from)
+  if (diff >= -1 && diff <= 2) return `para ${label.toLowerCase()}`
+  return `para el ${diff > 2 && diff < 7 ? label.toLowerCase() : label}`
+}
+
 /** '1 h 35 min', '45 min', '2 h'. */
 export function formatDuration(minutes: number): string {
   const safe = Math.max(0, Math.round(minutes))

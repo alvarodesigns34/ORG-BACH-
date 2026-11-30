@@ -516,8 +516,11 @@ html {
   background:
     linear-gradient(165deg, var(--pane-sheen) 0%, transparent 42%),
     var(--pane);
-  -webkit-backdrop-filter: blur(14px) saturate(155%);
-  backdrop-filter: blur(14px) saturate(155%);
+  /* Sin backdrop-filter: las tarjetas van sobre la luz ambiente, que es un
+     degradado suave, y desenfocar un degradado suave da el mismo degradado.
+     Medido el 30-11 (iPad emulado, desplazando Inicio): con desenfoque en
+     cada tarjeta, 8-11 fps; sin él, 25-41 fps. El cristal de verdad se queda
+     donde hay algo detrás que desenfocar (barras, hojas, menús, mapa). */
   border-radius: var(--radius-lg);
   box-shadow:
     inset 0 1px 0.5px var(--pane-rim),
@@ -644,8 +647,9 @@ html {
   background:
     radial-gradient(150px circle at var(--gx, 30%) var(--gy, -30%), var(--glass-btn-light), transparent 64%),
     linear-gradient(180deg, var(--glass-btn-top), var(--glass-btn-bottom));
-  -webkit-backdrop-filter: blur(14px) saturate(190%);
-  backdrop-filter: blur(14px) saturate(190%);
+  /* Sin desenfoque propio (ver .card): detrás solo hay una tarjeta o la luz
+     ambiente. Dentro de lo que flota sobre contenido (menús, mapa) se lo
+     devuelve `.over-content`. */
   box-shadow:
     inset 0 1px 0.75px var(--glass-btn-rim),
     inset 0 -1px 1.25px var(--glass-btn-floor),
@@ -745,8 +749,6 @@ html {
   background:
     linear-gradient(180deg, var(--pane-sheen), transparent 45%),
     var(--pane);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
-  backdrop-filter: blur(16px) saturate(170%);
   box-shadow:
     inset 0 1px 0.5px var(--pane-rim),
     inset 0 0 0 0.5px var(--pane-edge),
@@ -781,6 +783,13 @@ html {
     inset 0 1px 0.5px rgb(255 255 255 / 0.2),
     inset 0 0 0 0.5px rgb(255 255 255 / 0.08),
     0 2px 10px rgb(0 0 0 / 0.28);
+}
+
+/* Botones y campos de cristal que flotan sobre contenido con detalle (el
+   mapa de Estudio): ahí sí hay algo que desenfocar. */
+.over-content :is(.glass-btn, .glass-input) {
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  backdrop-filter: blur(14px) saturate(190%);
 }
 
 /* Velo sutil desenfocado tras hojas y modales (iOS / macOS). */
@@ -870,12 +879,9 @@ html {
   --amb: var(--c-accent-fill);
   transition: --amb 900ms var(--ease-std);
 }
-@keyframes ambient-breathe {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
+@keyframes ambient-in {
+  from {
+    opacity: 0;
     transform: translate3d(1.5%, -1.2%, 0) scale(1.045);
   }
 }
@@ -893,8 +899,14 @@ html {
     radial-gradient(58% 48% at 96% 6%, color-mix(in srgb, var(--amb) var(--amb-b), transparent), transparent 72%),
     radial-gradient(68% 54% at 94% 94%, color-mix(in srgb, var(--amb) var(--amb-c), transparent), transparent 70%),
     radial-gradient(58% 48% at 6% 96%, var(--amb-warm), transparent 70%);
-  animation: ambient-breathe 26s ease-in-out infinite;
-  will-change: transform;
+  /* Sin «respiración» infinita: medido el 30-11, una animación continua aquí
+     obligaba a recomponer la pantalla entera (y todo el cristal con
+     backdrop-filter encima) 60-120 veces por segundo aunque no se tocara
+     nada: ~3 s de CPU por segundo en reposo frente a ~5 ms sin ella. La luz
+     sigue cambiando de color con el contexto (transición de --amb) y entra
+     con un leve desplazamiento una sola vez. */
+  animation: ambient-in 1.6s var(--ease-out) 1;
+  transform: translateZ(0);
 }
 /* Fondo «Liso» (Ajustes → Apariencia): sin luz de color. */
 :root[data-ambient='liso'] .ambient {
@@ -2694,8 +2706,23 @@ button:active > .switch-thumb {
       var(--c-accent-fill)
     );
   filter: blur(1.5px);
-  animation: assistant-orb-spin 7s linear infinite;
-  will-change: transform;
+  /* Gira una vuelta al aparecer y vuelve a girar al pasar el dedo o el
+     cursor, al enfocarla o mientras el asistente trabaja. No gira siempre:
+     una animación infinita en la cabecera hacía redibujar la pantalla
+     entera sin parar (medido: ~3 s de CPU por segundo en reposo). */
+  animation: assistant-orb-spin 2.6s var(--ease-out) 1;
+}
+:is(button, a):is(:hover, :focus-visible, :active) .assistant-orb::before,
+.assistant-orb[data-busy]::before {
+  animation: assistant-orb-spin 2.2s linear infinite;
+}
+@media (hover: none) {
+  :is(button, a):hover .assistant-orb::before {
+    animation: assistant-orb-spin 2.6s var(--ease-out) 1;
+  }
+  :is(button, a):active .assistant-orb::before {
+    animation: assistant-orb-spin 1.2s var(--ease-out) 1;
+  }
 }
 /* Volumen: luz arriba a la izquierda y sombra abajo, fijas. */
 .assistant-orb::after {
