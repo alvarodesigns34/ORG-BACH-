@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
   type RefObject,
@@ -17,7 +18,6 @@ import {
   PanelLeft,
   Plus,
   Search,
-  Sparkle,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -27,6 +27,8 @@ import { useSync } from '@/sync/useSync'
 import { Menu } from '@/ui/Menu'
 import { exitFast, haptic, spring } from '@/ui/motion'
 import { cx } from '@/ui/primitives'
+import { primeKeyboard } from '@/ui/keyboardPrimer'
+import { tintFill } from './navigation'
 import { toggleSidebar, useSidebarPrefs } from './sidebarState'
 
 // ---------------------------------------------------------------------------
@@ -127,6 +129,224 @@ export function CreateMenu({ tinted = true }: { tinted?: boolean }) {
   )
 }
 
+/**
+ * «+» del iPhone, arriba a la izquierda (en espejo del avatar y el
+ * asistente). Un disco de cristal tintado y fijo: no se mueve al desplazarse.
+ * Tocar abre «Apuntar»; mantener (o flecha abajo) gira el «+» a «×» y
+ * despliega hacia abajo el menú completo, que brota del propio botón.
+ */
+export function CreateFab() {
+  const { openCreate, openAssistant, openQuickCapture, hasSubjects } = useChrome()
+  const [open, setOpen] = useState(false)
+  // Tocar = apuntar en una línea (lo de cada día); mantener = el menú
+  // completo (examen, evento, asistente), como los menús de iOS.
+  const holdTimer = useRef<number | undefined>(undefined)
+  const held = useRef(false)
+
+  const fab = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLUListElement>(null)
+
+  // Menú completo con teclado: al abrirse, el foco va a su primera opción;
+  // las flechas lo recorren, Escape lo cierra y devuelve el foco al «+».
+  useEffect(() => {
+    if (!open) return
+    const items = () =>
+      Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])
+    const frame = requestAnimationFrame(() => items()[0]?.focus({ preventScroll: true }))
+    const onKey = (event: KeyboardEvent) => {
+      const list = items()
+      const index = list.indexOf(document.activeElement as HTMLButtonElement)
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        fab.current?.focus({ preventScroll: true })
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const step = event.key === 'ArrowDown' ? 1 : -1
+        list[(index + step + list.length) % list.length]?.focus({ preventScroll: true })
+      } else if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault()
+        list[event.key === 'Home' ? 0 : list.length - 1]?.focus({ preventScroll: true })
+      } else if (event.key === 'Tab') {
+        setOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div data-create="" className="relative grid place-items-center">
+      {/* El velo va a body: dentro de la barra (una capa con transform) un
+          «fixed» solo cubriría el botón. */}
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              key="velo"
+              className="fixed inset-0 z-[39] pointer-events-auto"
+              style={{ background: 'var(--scrim)' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.55 }}
+              exit={{ opacity: 0, pointerEvents: 'none' }}
+              transition={{ duration: 0.22 }}
+              onClick={() => setOpen(false)}
+              aria-hidden
+            />
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.ul
+              ref={menu}
+              key="menu"
+              role="menu"
+              aria-label="Crear"
+              className="liquid absolute left-0 top-[calc(100%+0.625rem)] w-[13.5rem] rounded-[28px] p-1.5 origin-top-left"
+              initial={{ opacity: 0, scale: 0.4, y: -16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.6, y: -10, transition: exitFast }}
+              transition={spring.bouncy}
+            >
+              {CREATE_ITEMS.map((item, index) => {
+                const disabled = item.needsSubject && !hasSubjects
+                return (
+                  <motion.li
+                    key={item.kind}
+                    role="none"
+                    className="relative z-[2]"
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...spring.snappy, delay: 0.03 * index }}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={disabled}
+                      onClick={() => {
+                        setOpen(false)
+                        openCreate(item.kind)
+                      }}
+                      className="pressable w-full flex items-center gap-3 h-[3.25rem] pl-2 pr-4 rounded-[22px] text-left active:bg-fill disabled:opacity-40"
+                    >
+                      <span
+                        className="tile grid place-items-center size-9 rounded-full text-white shrink-0"
+                        style={{ background: tintFill(item.tint) }}
+                      >
+                        <item.icon className="size-[18px]" strokeWidth={2.2} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[1.0625rem] font-medium text-ink leading-tight">
+                          {item.label}
+                        </span>
+                        {disabled && (
+                          <span className="block text-[0.6875rem] text-ink-3">
+                            Crea antes una asignatura
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </motion.li>
+                )
+              })}
+              {/* El asistente, al final del menú. */}
+              <motion.li
+                role="none"
+                className="relative z-[2] mt-1 pt-1 border-t border-hairline"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...spring.snappy, delay: 0.03 * CREATE_ITEMS.length }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false)
+                    openAssistant()
+                  }}
+                  className="pressable w-full flex items-center gap-3 h-[3.25rem] pl-2 pr-4 rounded-[22px] text-left active:bg-fill"
+                >
+                  <span className="grid place-items-center size-9 rounded-full bg-accent-quiet text-accent shrink-0">
+                    <AssistantIcon className="size-[19px]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[1.0625rem] font-medium text-ink leading-tight">
+                      Asistente
+                    </span>
+                    <span className="block text-[0.6875rem] text-ink-3">Escribe o habla</span>
+                  </span>
+                </button>
+              </motion.li>
+            </motion.ul>
+          </>
+        )}
+      </AnimatePresence>
+
+      <motion.button
+        type="button"
+        ref={fab}
+        aria-label={open ? 'Cerrar el menú de crear' : 'Apuntar'}
+        aria-description="Mantén pulsado, o pulsa flecha abajo, para el menú completo"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-keyshortcuts="ArrowDown"
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault()
+            haptic()
+            setOpen(true)
+          }
+        }}
+        onPointerDown={() => {
+          held.current = false
+          window.clearTimeout(holdTimer.current)
+          holdTimer.current = window.setTimeout(() => {
+            held.current = true
+            haptic()
+            setOpen(true)
+          }, 420)
+        }}
+        onPointerUp={() => window.clearTimeout(holdTimer.current)}
+        onPointerLeave={() => window.clearTimeout(holdTimer.current)}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => {
+          window.clearTimeout(holdTimer.current)
+          if (held.current) {
+            held.current = false
+            return
+          }
+          haptic()
+          if (open) {
+            setOpen(false)
+            return
+          }
+          // Safari de iPhone solo sube el teclado si el foco llega dentro del
+          // propio toque: se enfoca ya un campo invisible y la hoja pasa el
+          // foco a su campo al abrirse, con el teclado ya arriba.
+          primeKeyboard()
+          openQuickCapture()
+        }}
+        transition={spring.snappy}
+        className="chrome-plus tabbar-plus glass-tinted relative grid place-items-center size-11 rounded-full text-white touch-manipulation"
+      >
+        <motion.span
+          className="relative z-[2] grid place-items-center"
+          animate={{ rotate: open ? 135 : 0 }}
+          transition={spring.bouncy}
+        >
+          <Plus className="size-[22px]" strokeWidth={2.5} />
+        </motion.span>
+      </motion.button>
+    </div>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Luz ambiente
 // ---------------------------------------------------------------------------
@@ -216,8 +436,10 @@ export interface BackLink {
  * de estado (un velo sólido ahí también se veía como franja sobre el fondo
  * con color).
  *
- * - A la izquierda, la vuelta atrás cuando la hay.
+ * - A la izquierda, la vuelta atrás cuando la hay y el «+» de crear.
  * - A la derecha, buscar, el asistente y el avatar (Ajustes).
+ *
+ * Todo queda fijo al desplazarse: no acompaña al contenido.
  *
  * Va en un portal: la entrada animada de cada sección usa `transform`, y un
  * elemento fijo dentro de un ancestro transformado se mueve con él.
@@ -242,18 +464,18 @@ export function TopBar({
           className="relative flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
           style={{ height: TOP_BAR }}
         >
-          {back ? (
-            <a
-              href={back.href}
-              aria-label={`Volver a ${back.label}`}
-              className="chrome-controls pressable liquid pointer-events-auto grid place-items-center size-10 rounded-full text-ink"
-            >
-              <ChevronLeft className="relative z-[2] size-[22px] -ml-0.5" strokeWidth={2.4} />
-            </a>
-          ) : (
-            <span />
-          )}
-
+          <div className="chrome-controls pointer-events-auto flex items-center gap-2">
+            {back && (
+              <a
+                href={back.href}
+                aria-label={`Volver a ${back.label}`}
+                className="pressable liquid relative grid place-items-center size-11 rounded-full text-ink"
+              >
+                <ChevronLeft className="relative z-[2] size-[22px] -ml-0.5" strokeWidth={2.4} />
+              </a>
+            )}
+            <CreateFab />
+          </div>
 
           <ChromeActions className="chrome-controls pointer-events-auto" compact={collapsed} grouped />
         </div>
@@ -268,9 +490,9 @@ export function TopBar({
  * sin franja, degradado ni desenfoque, solo botones de cristal que flotan
  * sobre el contenido.
  *
- * - A la izquierda, mostrar la barra lateral (si está oculta) y volver.
+ * - A la izquierda, mostrar la barra lateral (si está oculta), «+» y volver.
  * - A la derecha, búsqueda rápida (⌘K), el asistente y Ajustes (si la barra
- *   lateral está oculta) y «+».
+ *   lateral está oculta) y las acciones de la pantalla.
  */
 function PadToolbar({
   back,
@@ -306,6 +528,12 @@ function PadToolbar({
                 </motion.button>
               )}
             </AnimatePresence>
+            {/* El «+», arriba a la izquierda como en el iPhone. Si la pantalla
+                ya tiene su acción principal (tintada), es de cristal claro:
+                una sola acción tintada por barra. */}
+            <span className="pointer-events-auto">
+              <CreateMenu tinted={!actions} />
+            </span>
             {back && (
               <a
                 href={back.href}
@@ -354,9 +582,6 @@ function PadToolbar({
             </AnimatePresence>
             {hidden && <AccountAvatar size={44} />}
             {actions}
-            {/* Si la pantalla ya tiene su acción principal (tintada), el «+»
-                es de cristal claro: una sola acción tintada por barra. */}
-            <CreateMenu tinted={!actions} />
           </div>
         </div>
       </div>
@@ -365,11 +590,14 @@ function PadToolbar({
 }
 
 /**
- * Icono del asistente: un solo destello de trazo fino, en el color de la app.
- * Sin fondo ni degradado, como el resto de iconos de la interfaz.
+ * Icono del asistente: una pequeña esfera de luz (la «órbita» de la app) con
+ * el color del acento que gira despacio por dentro, como algo vivo, y un
+ * brillo fijo arriba a la izquierda. Sustituye a la estrella de trazo fino.
+ * El giro lo compone la GPU (`transform` de un pseudoelemento) y se detiene
+ * con «reducir movimiento». Ver `.assistant-orb` en index.css.
  */
 export function AssistantIcon({ className }: { className?: string }) {
-  return <Sparkle className={className} strokeWidth={1.9} aria-hidden />
+  return <span aria-hidden className={cx('assistant-orb', className)} />
 }
 
 /**

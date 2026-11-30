@@ -383,6 +383,12 @@
    lleva a ningún sitio. */
 html {
   overscroll-behavior-x: none;
+  /* Sin rebote vertical del documento: en la app instalada de iOS el rebote
+     arrastraba también lo fijo (el «+», el asistente, el avatar y la barra
+     inferior), y Álvaro los quiere quietos. Solo en html y sin tocar
+     `touch-action`, que era lo que podía bloquear el desplazamiento; los
+     paneles con scroll propio conservan su rebote. */
+  overscroll-behavior-y: none;
 }
 
 /* ==========================================================================
@@ -2571,4 +2577,73 @@ button:active > .switch-thumb {
   .cal-sel.lens::after {
     display: none;
   }
+}
+
+/* ==========================================================================
+   ICONO DEL ASISTENTE: esfera de luz
+   ========================================================================== */
+.assistant-orb {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  isolation: isolate;
+  vertical-align: middle;
+  box-shadow:
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.22),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.4),
+    0 1px 4px color-mix(in srgb, var(--c-accent-fill) 45%, transparent);
+}
+/* El color, que gira: acento, índigo y cian, sin arcoíris. */
+.assistant-orb::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  background:
+    conic-gradient(
+      from 0deg,
+      var(--c-accent-fill),
+      #6e6cf0 30%,
+      #4fc3f7 58%,
+      #8f7bff 80%,
+      var(--c-accent-fill)
+    );
+  filter: blur(1.5px);
+  animation: assistant-orb-spin 7s linear infinite;
+  will-change: transform;
+}
+/* Volumen: luz arriba a la izquierda y sombra abajo, fijas. */
+.assistant-orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.95) 0 9%, rgb(255 255 255 / 0.35) 24%, transparent 46%),
+    radial-gradient(circle at 70% 85%, rgb(0 0 0 / 0.18), transparent 55%);
+}
+@keyframes assistant-orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-orb::before {
+    animation: none;
+  }
+}
+
+/* Segmentados: si todas las opciones caben, el gesto horizontal es del
+   selector (se desliza la lente); si no caben, desplaza la fila. */
+.segmented:not([data-overflow]) {
+  touch-action: pan-y;
+}
+.segmented[data-overflow] .segmented-option[aria-checked='true'] {
+  touch-action: pan-y;
+}
+.segmented-option {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }

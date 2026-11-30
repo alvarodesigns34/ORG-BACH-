@@ -34,7 +34,7 @@ import { colorVar, quietVar } from '@/domain/palette'
 import type { Exam, FocusSession, Subject, Task } from '@/domain/types'
 import { ConfirmDialog } from '@/ui/Modal'
 import { haptic, spring } from '@/ui/motion'
-import { Button, CountUp, cx } from '@/ui/primitives'
+import { Button, CountUp, Segmented, cx } from '@/ui/primitives'
 import type { MapKind } from './mapStyle'
 import { flightAltitude, flightPhase } from './telemetry'
 import type { StudyAppearance } from './prefs'
@@ -168,30 +168,16 @@ function MapStylePanel({
     <>
       <div className="flex items-center justify-between mb-3">
         <p className="text-[0.9375rem] font-semibold">Mapa</p>
-        <div role="radiogroup" aria-label="Vista del mapa" className="flex p-0.5 rounded-full bg-[var(--glass-tint)]">
-          {[
-            { on: true, label: '3D' },
-            { on: false, label: '2D' },
-          ].map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              role="radio"
-              aria-checked={globe === o.on}
-              title={o.on ? 'Globo terráqueo' : 'Mapa plano (más ligero)'}
-              onClick={() => {
-                haptic()
-                onGlobe(o.on)
-              }}
-              className={cx(
-                'h-7 px-3 rounded-full text-[0.75rem] font-semibold transition-colors',
-                globe === o.on ? 'bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.15)]' : 'text-ink-3',
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Vista del mapa"
+          size="sm"
+          value={globe ? '3d' : '2d'}
+          onChange={(v) => onGlobe(v === '3d')}
+          options={[
+            { value: '3d', label: '3D' },
+            { value: '2d', label: '2D' },
+          ]}
+        />
       </div>
       <div className="grid grid-cols-2 gap-2.5">
         {MAP_OPTIONS.map((o) => {
@@ -225,27 +211,13 @@ function MapStylePanel({
       </div>
       <div className="flex items-center justify-between gap-3 mt-4 pt-3.5 border-t border-[var(--glass-edge)]">
         <span className="text-[0.875rem] font-medium">Apariencia</span>
-        <div role="radiogroup" aria-label="Apariencia de Estudio" className="flex p-0.5 rounded-full bg-[var(--glass-tint)]">
-          {APPEARANCE.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              role="radio"
-              aria-checked={appearance === o.id}
-              title={o.title}
-              onClick={() => {
-                haptic()
-                onAppearance(o.id)
-              }}
-              className={cx(
-                'h-7 px-3 rounded-full text-[0.75rem] font-semibold transition-colors',
-                appearance === o.id ? 'bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.15)]' : 'text-ink-3',
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Apariencia de Estudio"
+          size="sm"
+          value={appearance}
+          onChange={onAppearance}
+          options={APPEARANCE.map((o) => ({ value: o.id, label: o.label }))}
+        />
       </div>
       <div className="flex items-center justify-between mt-3 pt-3.5 border-t border-[var(--glass-edge)]">
         <span className="text-[0.875rem] font-medium">Nombres de lugares</span>

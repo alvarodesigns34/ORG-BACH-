@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useTransition, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { animate, m as motion, useReducedMotion } from 'motion/react'
 
 import { haptic, spring } from './motion'
@@ -305,7 +305,14 @@ export function Progress({ value, className, tone = 'accent', color, label }: Pr
 // ---------------------------------------------------------------------------
 
 interface SegmentedProps<T extends string> {
-  options: { value: T; label: string; count?: number }[]
+  options: {
+    value: T
+    label: string
+    count?: number
+    /** Icono delante del texto; con `iconOnly`, solo el icono (el texto queda como nombre accesible). */
+    icon?: ReactNode
+    iconOnly?: boolean
+  }[]
   value: T
   onChange: (value: T) => void
   label: string
@@ -313,6 +320,18 @@ interface SegmentedProps<T extends string> {
   size?: 'sm' | 'md'
 }
 
+/**
+ * Selector segmentado de iOS 26: una lente de cristal que viaja entre las
+ * opciones con un muelle (ui/liquid.ts) y se estira con la velocidad.
+ *
+ * Se DESLIZA como la barra inferior: se apoya el dedo en cualquier opción (no
+ * solo en la elegida), la lente salta ahí, sigue al dedo 1:1 con un toque
+ * háptico al pasar por cada opción y al soltar se queda en la más cercana.
+ *
+ * Fluidez: la lente se mueve primero y el cambio de pantalla se pide como
+ * transición de React (`startTransition`), así que una vista pesada (el
+ * calendario pasando de mes a semana) no congela la animación.
+ */
 export function Segmented<T extends string>({
   options,
   value,
@@ -321,21 +340,48 @@ export function Segmented<T extends string>({
   className,
   size = 'md',
 }: SegmentedProps<T>) {
-  // Una sola lente de cristal que viaja entre opciones con un muelle propio
-  // (ui/liquid.ts) y se estira según su velocidad. Se puede ARRASTRAR, como
-  // en iOS 26: se agarra la opción activa, se desliza y al soltar se elige la
-  // más cercana.
   const track = useRef<HTMLDivElement>(null)
   const lensRef = useRef<HTMLSpanElement>(null)
   const lens = useRef<LiquidIndicator | null>(null)
-  const drag = useRef<{ id: number; startX: number; fromX: number; moved: boolean } | null>(null)
+  const drag = useRef<{
+    id: number
+    startX: number
+    /** Borde izquierdo de la opción donde se apoyó el dedo. */
+    fromX: number
+    fromW: number
+    moved: boolean
+    over: HTMLElement
+  } | null>(null)
   const suppressClick = useRef(false)
+  const [, startTransition] = useTransition()
 
   const boxOf = (button: HTMLElement | null | undefined) =>
     button ? { x: button.offsetLeft, w: button.offsetWidth } : null
 
   const activeButton = () =>
     track.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? null
+
+  const buttons = () => Array.from(track.current?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])
+
+  const nearest = (center: number) => {
+    let best: HTMLElement | null = null
+    let bestDist = Infinity
+    for (const b of buttons()) {
+      const dist = Math.abs(b.offsetLeft + b.offsetWidth / 2 - center)
+      if (dist < bestDist) {
+        bestDist = dist
+        best = b
+      }
+    }
+    return best
+  }
+
+  /** Elige: la lente ya va de camino; la pantalla cambia sin frenarla. */
+  const commit = (next: T) => {
+    if (next === value) return
+    haptic()
+    startTransition(() => onChange(next))
+  }
 
   useLayoutEffect(() => {
     if (!lensRef.current) return
@@ -344,16 +390,20 @@ export function Segmented<T extends string>({
   }, [])
 
   useLayoutEffect(() => {
+    if (drag.current) return
     const box = boxOf(activeButton())
     if (box) lens.current?.to(box)
     activeButton()?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [value, options.length])
 
-  // Si cambia el ancho (fuente, contador, giro), la lente se recoloca sin animar.
+  // Si cambia el ancho (fuente, contador, giro), la lente se recoloca sin
+  // animar. También se mira si las opciones caben: si no caben, el dedo
+  // desplaza la fila en horizontal y solo se arrastra desde la elegida.
   useEffect(() => {
     const el = track.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(() => {
+      el.toggleAttribute('data-overflow', el.scrollWidth > el.clientWidth + 1)
       const box = boxOf(activeButton())
       if (box && !drag.current) lens.current?.to(box, true)
     })
@@ -361,7 +411,12 @@ export function Segmented<T extends string>({
     return () => ro.disconnect()
   }, [])
 
-  const buttons = () => Array.from(track.current?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])
+  const reset = () => {
+    drag.current = null
+    lens.current?.press(false)
+    const box = boxOf(activeButton())
+    if (box) lens.current?.to(box)
+  }
 
   return (
     <div
@@ -372,19 +427,34 @@ export function Segmented<T extends string>({
       className={cx(
         // Sin relleno vertical: cada opción ocupa todo el alto de la píldora y la
         // zona táctil llega a 44 px; la lente sigue 3 px por dentro.
-        'segmented relative inline-flex items-center px-[3px] rounded-full',
+        'segmented relative inline-flex items-center px-[3px] rounded-full select-none',
         'overflow-x-auto no-scrollbar max-w-full',
         className,
       )}
       onPointerDown={(event) => {
         if (event.button !== 0) return
         const target = (event.target as Element).closest<HTMLElement>('[role="radio"]')
-        if (!target) return
+        if (!target || target.hasAttribute('disabled')) return
+        const overflow = track.current?.hasAttribute('data-overflow')
+        const isActive = target.getAttribute('aria-checked') === 'true'
         lens.current?.press(true)
-        if (target.getAttribute('aria-checked') === 'true') {
-          drag.current = { id: event.pointerId, startX: event.clientX, fromX: target.offsetLeft, moved: false }
-          track.current?.setPointerCapture?.(event.pointerId)
+        // Si la fila no cabe, el dedo la desplaza: solo se arrastra la lente
+        // desde la opción elegida.
+        if (overflow && !isActive) return
+        drag.current = {
+          id: event.pointerId,
+          startX: event.clientX,
+          fromX: target.offsetLeft,
+          fromW: target.offsetWidth,
+          moved: false,
+          over: target,
         }
+        // La lente salta bajo el dedo, como en iOS 26.
+        if (!isActive) {
+          lens.current?.to({ x: target.offsetLeft, w: target.offsetWidth })
+          haptic()
+        }
+        track.current?.setPointerCapture?.(event.pointerId)
       }}
       onPointerMove={(event) => {
         const d = drag.current
@@ -395,48 +465,42 @@ export function Segmented<T extends string>({
         const list = buttons()
         const first = list[0]
         const lastBtn = list[list.length - 1]
-        const active = activeButton()
-        if (!first || !lastBtn || !active) return
+        if (!first || !lastBtn) return
+        const over = nearest(d.fromX + dx + d.fromW / 2) ?? d.over
+        if (over !== d.over) {
+          d.over = over
+          haptic()
+          // La lente toma el ancho de la opción por la que pasa.
+          lens.current?.to({ w: over.offsetWidth })
+        }
+        const w = over.offsetWidth
         const min = first.offsetLeft
-        const max = lastBtn.offsetLeft + lastBtn.offsetWidth - active.offsetWidth
-        const raw = d.fromX + dx
+        const max = lastBtn.offsetLeft + lastBtn.offsetWidth - w
+        const raw = d.fromX + dx + (d.fromW - w) / 2
         // Más allá de los extremos, resistencia elástica.
-        const over = raw < min ? raw - min : raw > max ? raw - max : 0
-        const x = Math.min(max, Math.max(min, raw)) + (over ? Math.sign(over) * 14 * (1 - 1 / (Math.abs(over) / 14 + 1)) : 0)
+        const beyond = raw < min ? raw - min : raw > max ? raw - max : 0
+        const x =
+          Math.min(max, Math.max(min, raw)) +
+          (beyond ? Math.sign(beyond) * 14 * (1 - 1 / (Math.abs(beyond) / 14 + 1)) : 0)
         lens.current?.drag(x)
       }}
       onPointerUp={(event) => {
         const d = drag.current
+        if (!d || d.id !== event.pointerId) {
+          lens.current?.press(false)
+          return
+        }
         drag.current = null
         lens.current?.press(false)
-        if (!d || d.id !== event.pointerId || !d.moved) return
         suppressClick.current = true
-        const active = activeButton()
-        const center = d.fromX + (event.clientX - d.startX) + (active?.offsetWidth ?? 0) / 2
-        let best: HTMLElement | null = null
-        let bestDist = Infinity
-        for (const b of buttons()) {
-          const dist = Math.abs(b.offsetLeft + b.offsetWidth / 2 - center)
-          if (dist < bestDist) {
-            bestDist = dist
-            best = b
-          }
-        }
-        const next = options.find((o) => o.value === best?.dataset.value)
-        if (next && next.value !== value) {
-          haptic()
-          onChange(next.value)
-        } else {
-          const box = boxOf(active)
-          if (box) lens.current?.to(box)
-        }
-      }}
-      onPointerCancel={() => {
-        drag.current = null
-        lens.current?.press(false)
-        const box = boxOf(activeButton())
+        const chosen = d.moved ? d.over : nearest(d.fromX + d.fromW / 2)
+        const box = boxOf(chosen)
         if (box) lens.current?.to(box)
+        const next = options.find((o) => o.value === chosen?.dataset.value)
+        if (next) commit(next.value)
       }}
+      onPointerCancel={reset}
+      onLostPointerCapture={() => drag.current && reset()}
       onClickCapture={(event) => {
         if (suppressClick.current) {
           suppressClick.current = false
@@ -454,12 +518,16 @@ export function Segmented<T extends string>({
             role="radio"
             type="button"
             aria-checked={active}
+            aria-label={option.iconOnly ? option.label : undefined}
+            title={option.iconOnly ? option.label : undefined}
             tabIndex={active ? 0 : -1}
             data-value={option.value}
             data-liquid="off"
             onClick={() => {
-              if (!active) haptic()
-              onChange(option.value)
+              // Teclado o lector de pantalla (el dedo ya lo resolvió arriba).
+              const box = boxOf(track.current?.querySelector<HTMLElement>(`[data-value="${CSS.escape(option.value)}"]`))
+              if (box) lens.current?.to(box)
+              commit(option.value)
             }}
             onKeyDown={(e) => {
               let nextIndex: number | null = null
@@ -475,21 +543,20 @@ export function Segmented<T extends string>({
               if (nextIndex === null) return
               e.preventDefault()
               const next = options[nextIndex]
-              if (next && next.value !== value) {
-                haptic()
-                onChange(next.value)
-              }
+              if (next) commit(next.value)
               buttons()[nextIndex]?.focus()
             }}
             className={cx(
-              'relative shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full whitespace-nowrap',
-              'transition-colors duration-200',
-              active && 'touch-pan-y cursor-grab active:cursor-grabbing',
-              size === 'sm' ? 'h-[34px] px-3 text-[0.75rem]' : 'h-11 px-4 text-[0.875rem]',
+              'segmented-option relative shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full whitespace-nowrap',
+              'transition-colors duration-200 cursor-pointer',
+              size === 'sm'
+                ? cx('h-[34px] text-[0.75rem]', option.iconOnly ? 'w-[38px]' : 'px-3')
+                : cx('h-11 text-[0.875rem]', option.iconOnly ? 'w-12' : 'px-4'),
               active ? 'text-ink font-semibold' : 'text-ink-2 font-medium hover:text-ink',
             )}
           >
-            <span className="relative">{option.label}</span>
+            {option.icon && <span className="relative grid place-items-center">{option.icon}</span>}
+            {!option.iconOnly && <span className="relative">{option.label}</span>}
             {option.count !== undefined && (
               <span className="relative tabular-nums text-[0.6875rem] font-semibold text-ink-3">
                 {option.count}
