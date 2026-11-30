@@ -467,12 +467,6 @@
    lleva a ningún sitio. */
 html {
   overscroll-behavior-x: none;
-  /* Sin rebote vertical del documento: en la app instalada de iOS el rebote
-     arrastraba también lo fijo (el «+», el asistente, el avatar y la barra
-     inferior), y Álvaro los quiere quietos. Solo en html y sin tocar
-     `touch-action`, que era lo que podía bloquear el desplazamiento; los
-     paneles con scroll propio conservan su rebote. */
-  overscroll-behavior-y: none;
 }
 
 /* ==========================================================================
