@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Archive, CalendarPlus, Clock, ListChecks, Pencil, PlaneTakeoff, Plus } from 'lucide-react'
 
 import { WEEKDAYS_LONG } from '@/domain/dates'
+import { clockOf, pendingExams } from '@/domain/exams'
 import { formatFlightTime } from '@/domain/flights'
 import { formatGrade, formatPercent, numeralTone } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
@@ -9,7 +10,7 @@ import { isDone, sortTasks } from '@/domain/tasks'
 import { periodOf, termName, type Exam, type GradeEntry, type Task, type TermId } from '@/domain/types'
 import { hrefFor, studyHref } from '@/router'
 import { useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
-import { usePeriodOptions, useSubjectResults } from '@/state/selectors'
+import { useMinuteClock, usePeriodOptions, useSubjectResults } from '@/state/selectors'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { useAmbient } from '@/layout/chrome'
 import { ExamCard } from '@/features/exams/ExamCard'
@@ -28,6 +29,7 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
   const settings = useSettings()
   const today = useToday()
   const { data } = useStore()
+  const minute = useMinuteClock()
   const dispatch = useDispatch()
   const [scope, setScope] = useState<Scope>(settings.activeTerm)
   const results = useSubjectResults(scope)
@@ -54,10 +56,15 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
 
   const exams = useMemo(
     () =>
-      data.exams
-        .filter((e) => e.subjectId === subjectId && (e.date >= today || !e.gradeEntryId))
-        .sort((a, b) => a.date.localeCompare(b.date)),
-    [data.exams, subjectId, today],
+        // Solo los que quedan por hacer (según su hora o su clase); los ya
+        // hechos están en Exámenes, con su nota.
+        pendingExams(
+          data.exams.filter((e) => e.subjectId === subjectId),
+          data.subjects,
+          clockOf(new Date(minute * 60_000)),
+        ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.exams, data.subjects, subjectId, today, minute],
   )
 
   const studyMinutes = useMemo(
