@@ -120,154 +120,160 @@ export function StatsView() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 mt-5 items-start">
-        {/* --- Evolución --- */}
-        <div className="lg:col-span-7">
-          <Card>
-            {/* La cifra vive con su curva: la media global encabeza su propia
-                evolución, en vez de ser una casilla más de una tabla. */}
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 mb-5">
-              <div>
-                <p className="text-[0.8125rem] font-semibold text-ink-3">Media global</p>
-                <Numeral
-                  value={formatGrade(average, scale)}
-                  size="xl"
-                  tone={numeralTone(average, scale)}
-                  className="grade-hero-figure mt-1"
-                />
-              </div>
-              <p className="text-[0.8125rem] text-ink-3 max-w-[22rem] text-balance pb-2">
-                {timeline.length < 2
-                  ? 'Hará falta más de una nota para dibujar una evolución.'
-                  : `Cómo ha ido cambiando desde ${formatShort(timeline[0].date)}, nota a nota.`}
-              </p>
-            </div>
-            {timeline.length < 2 ? (
-              <EmptyState
-                compact
-                title="Aún no hay recorrido"
-                description="Con la segunda nota empezará a verse la curva."
-                action={
-                  <Button size="sm" onClick={() => (window.location.hash = '/notas')}>
-                    Añadir nota
-                  </Button>
-                }
-              />
-            ) : (
-              <LineChart
-                title="Evolución de la media global"
-                points={timeline.map((point) => ({
-                  label: formatShort(point.date),
-                  value: point.average,
-                  detail: `${point.count} ${point.count === 1 ? 'nota' : 'notas'}`,
-                }))}
-                yMin={timelineRange.min}
-                yMax={timelineRange.max}
-                formatValue={(value) => formatGrade(value, { ...scale, decimals: 1 })}
-                reference={{
-                  value: scale.pass,
-                  label: `Aprobado ${formatGrade(scale.pass, { ...scale, decimals: 0 })}`,
-                }}
-              />
-            )}
-            <dl className="grid grid-cols-3 divide-x divide-hairline -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 mt-5 border-t border-hairline">
-              <Stat
-                label="Mejor asignatura"
-                short="Mejor"
-                value={ranking.length > 0 ? formatGrade(ranking[0].average, scale) : '—'}
-                hint={ranking.length > 0 ? ranking[0].subject.shortName : undefined}
-              />
-              <Stat label="Tareas hechas" short="Hechas" value={String(tasks.completed)} />
-              <Stat
-                label="A tiempo"
-                value={tasks.onTimeRate === null ? '—' : `${tasks.onTimeRate} %`}
-                hint={tasks.judged > 0 ? `de ${tasks.judged}` : undefined}
-              />
-            </dl>
-          </Card>
-        </div>
-
-        {/* --- Tareas --- */}
-        <div className="lg:col-span-5">
-          <Card>
-            <SectionHeader title="Tareas" className="mb-5" />
-            {tasks.total === 0 ? (
-              <EmptyState
-                compact
-                title="Sin tareas"
-                description="Todavía no has creado ninguna."
-                action={
-                  <Button size="sm" onClick={() => (window.location.hash = '/tareas')}>
-                    Ir a Tareas
-                  </Button>
-                }
-              />
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <TaskTile
-                    icon={<CircleCheck className="size-4" />}
-                    label="Completadas"
-                    value={tasks.completed}
-                    tone="ok"
-                  />
-                  <TaskTile
-                    icon={<CircleSlash className="size-4" />}
-                    label="Atrasadas"
-                    value={tasks.overdue}
-                    tone={tasks.overdue > 0 ? 'danger' : 'neutral'}
+        {/* Dos columnas que se apilan por separado: con filas de rejilla, la
+            tarjeta corta («Tareas») dejaba un hueco hasta la fila siguiente. */}
+        <div className="lg:col-span-7 flex flex-col gap-5 lg:gap-6">
+          {/* --- Evolución --- */}
+          <div>
+            <Card>
+              {/* La cifra vive con su curva: la media global encabeza su propia
+                  evolución, en vez de ser una casilla más de una tabla. */}
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 mb-5">
+                <div>
+                  <p className="text-[0.8125rem] font-semibold text-ink-3">Media global</p>
+                  <Numeral
+                    value={formatGrade(average, scale)}
+                    size="xl"
+                    tone={numeralTone(average, scale)}
+                    className="grade-hero-figure mt-1"
                   />
                 </div>
-
-                {tasks.onTimeRate !== null && (
-                  <div className="pt-4 border-t border-hairline">
-                    <p className="eyebrow">Entregadas a tiempo</p>
-                    <div className="flex items-baseline gap-2 mt-2">
-                      <Numeral
-                        value={`${tasks.onTimeRate}`}
-                        suffix="%"
-                        size="md"
-                        tone={
-                          tasks.onTimeRate >= 80 ? 'ok' : tasks.onTimeRate >= 50 ? 'warn' : 'danger'
-                        }
-                      />
-                    </div>
-                    <p className="text-[0.75rem] text-ink-3 mt-1.5 text-balance">
-                      De {tasks.judged} {tasks.judged === 1 ? 'tarea' : 'tareas'} con fecha ya
-                      completadas (no cuentan las que apuntaste cuando ya habían vencido).
-                    </p>
-                  </div>
-                )}
+                <p className="text-[0.8125rem] text-ink-3 max-w-[22rem] text-balance pb-2">
+                  {timeline.length < 2
+                    ? 'Hará falta más de una nota para dibujar una evolución.'
+                    : `Cómo ha ido cambiando desde ${formatShort(timeline[0].date)}, nota a nota.`}
+                </p>
               </div>
-            )}
-          </Card>
-        </div>
+              {timeline.length < 2 ? (
+                <EmptyState
+                  compact
+                  title="Aún no hay recorrido"
+                  description="Con la segunda nota empezará a verse la curva."
+                  action={
+                    <Button size="sm" onClick={() => (window.location.hash = '/notas')}>
+                      Añadir nota
+                    </Button>
+                  }
+                />
+              ) : (
+                <LineChart
+                  title="Evolución de la media global"
+                  points={timeline.map((point) => ({
+                    label: formatShort(point.date),
+                    value: point.average,
+                    detail: `${point.count} ${point.count === 1 ? 'nota' : 'notas'}`,
+                  }))}
+                  yMin={timelineRange.min}
+                  yMax={timelineRange.max}
+                  formatValue={(value) => formatGrade(value, { ...scale, decimals: 1 })}
+                  reference={{
+                    value: scale.pass,
+                    label: `Aprobado ${formatGrade(scale.pass, { ...scale, decimals: 0 })}`,
+                  }}
+                />
+              )}
+              <dl className="grid grid-cols-3 divide-x divide-hairline -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 mt-5 border-t border-hairline">
+                <Stat
+                  label="Mejor asignatura"
+                  short="Mejor"
+                  value={ranking.length > 0 ? formatGrade(ranking[0].average, scale) : '—'}
+                  hint={ranking.length > 0 ? ranking[0].subject.shortName : undefined}
+                />
+                <Stat label="Tareas hechas" short="Hechas" value={String(tasks.completed)} />
+                <Stat
+                  label="A tiempo"
+                  value={tasks.onTimeRate === null ? '—' : `${tasks.onTimeRate} %`}
+                  hint={tasks.judged > 0 ? `de ${tasks.judged}` : undefined}
+                />
+              </dl>
+            </Card>
+          </div>
 
-        {/* --- Comparativa entre asignaturas y estudio frente a notas --- */}
-        <div className="lg:col-span-7 flex flex-col gap-5 lg:gap-6">
-          <Card>
-            <SectionHeader
-              title="Media por asignatura"
-              hint={
-                subjectBars.length > 0 ? 'La marca vertical es tu objetivo en cada una.' : undefined
-              }
-              className="mb-5"
-            />
-            <RankedBars
-              bars={subjectBars}
-              max={scale.max}
-              title="Media por asignatura"
-              emptyLabel="Ninguna asignatura tiene notas todavía."
-            />
-          </Card>
-          <PrepCard />
-        </div>
+          {/* --- Comparativa entre asignaturas y estudio frente a notas --- */}
+          <div className="flex flex-col gap-5 lg:gap-6">
+            <Card>
+              <SectionHeader
+                title="Media por asignatura"
+                hint={
+                  subjectBars.length > 0 ? 'La marca vertical es tu objetivo en cada una.' : undefined
+                }
+                className="mb-5"
+              />
+              <RankedBars
+                bars={subjectBars}
+                max={scale.max}
+                title="Media por asignatura"
+                emptyLabel="Ninguna asignatura tiene notas todavía."
+              />
+            </Card>
+            <PrepCard />
+          </div>
 
-        {/* --- Modo estudio --- */}
+        </div>
         <div className="lg:col-span-5 flex flex-col gap-5 lg:gap-6">
-          <StudyStatsCard />
-          <StreakCard />
-        </div>
+          {/* --- Tareas --- */}
+          <div>
+            <Card>
+              <SectionHeader title="Tareas" className="mb-5" />
+              {tasks.total === 0 ? (
+                <EmptyState
+                  compact
+                  title="Sin tareas"
+                  description="Todavía no has creado ninguna."
+                  action={
+                    <Button size="sm" onClick={() => (window.location.hash = '/tareas')}>
+                      Ir a Tareas
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <TaskTile
+                      icon={<CircleCheck className="size-4" />}
+                      label="Completadas"
+                      value={tasks.completed}
+                      tone="ok"
+                    />
+                    <TaskTile
+                      icon={<CircleSlash className="size-4" />}
+                      label="Atrasadas"
+                      value={tasks.overdue}
+                      tone={tasks.overdue > 0 ? 'danger' : 'neutral'}
+                    />
+                  </div>
 
+                  {tasks.onTimeRate !== null && (
+                    <div className="pt-4 border-t border-hairline">
+                      <p className="eyebrow">Entregadas a tiempo</p>
+                      <div className="flex items-baseline gap-2 mt-2">
+                        <Numeral
+                          value={`${tasks.onTimeRate}`}
+                          suffix="%"
+                          size="md"
+                          tone={
+                            tasks.onTimeRate >= 80 ? 'ok' : tasks.onTimeRate >= 50 ? 'warn' : 'danger'
+                          }
+                        />
+                      </div>
+                      <p className="text-[0.75rem] text-ink-3 mt-1.5 text-balance">
+                        De {tasks.judged} {tasks.judged === 1 ? 'tarea' : 'tareas'} con fecha ya
+                        completadas (no cuentan las que apuntaste cuando ya habían vencido).
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </Card>
+          </div>
+
+          {/* --- Modo estudio --- */}
+          <div className="flex flex-col gap-5 lg:gap-6">
+            <StudyStatsCard />
+            <StreakCard />
+          </div>
+
+        </div>
         {/* --- Mejores y peores ---
             Sin solaparse: con pocas notas, las dos listas enseñaban las
             mismas (la mejor nota salía también como «donde hay margen»). */}

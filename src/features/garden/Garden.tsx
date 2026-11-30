@@ -179,8 +179,13 @@ export function GardenChip({
           {stage.name} · {dropsLeft(plant)}
         </span>
       </span>
-      <span className="relative z-[2] w-14 h-1.5 rounded-full bg-[var(--glass-tint)] overflow-hidden shrink-0">
-        <span className="garden-meter block h-full rounded-full" style={{ width: `${(plant.drops / PLANT_DROPS) * 100}%` }} />
+      {/* Pista verde clara (la gris se perdía sobre el cristal) y un mínimo
+          visible aunque aún no haya gotas. */}
+      <span className="relative z-[2] w-14 h-2 rounded-full bg-[rgb(52_168_83/0.18)] overflow-hidden shrink-0">
+        <span
+          className="garden-meter block h-full rounded-full"
+          style={{ width: `${Math.max(8, (plant.drops / PLANT_DROPS) * 100)}%` }}
+        />
       </span>
     </button>
   )

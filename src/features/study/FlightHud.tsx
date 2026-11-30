@@ -807,6 +807,7 @@ export function FlightHud({
             <div className="study-flight-actions flex items-center justify-center gap-3">
               <button
                 type="button"
+                hidden={!!session.layoverAt && session.pausedAt === session.layoverAt}
                 aria-label={paused ? 'Reanudar' : 'Pausar'}
                 onClick={onPause}
                 className="pressable grid place-items-center size-14 rounded-full bg-ink text-canvas shadow-[0_6px_20px_rgb(0_0_0/0.25)]"
@@ -982,7 +983,7 @@ export function LayoverCard({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.2 } }}
       transition={spring.smooth}
-      className="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(400px,calc(100vw-2rem))]"
+      className="absolute z-20 left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 w-[min(360px,calc(100vw-2rem))]"
     >
       <div className="liquid liquid-thick rounded-[32px] p-7 text-center">
         <div className="relative z-[2] flex flex-col items-center">
@@ -998,10 +999,12 @@ export function LayoverCard({
           <p className="numeral text-[3.5rem] mt-1">
             {mm}:{ss}
           </p>
-          <p className="text-[0.9375rem] text-ink-2 mt-2 leading-relaxed max-w-[18rem]">
-            Levántate, estira las piernas y bebe agua. El vuelo sigue solo al terminar, y puedes reanudar cuando quieras.
+          <p className="text-[0.9375rem] text-ink-2 mt-2 leading-relaxed max-w-[18rem] text-pretty">
+            Levántate, estira las piernas y bebe agua. El vuelo sigue solo al terminar.
           </p>
-          <Button className="mt-6" onClick={onResume}>
+          {/* Una sola acción para seguir antes: la de esta tarjeta. El botón de
+              reproducir de la barra hacía lo mismo y se veían dos iguales. */}
+          <Button variant="primary" className="mt-6" onClick={onResume}>
             Seguir volando ya
           </Button>
         </div>
