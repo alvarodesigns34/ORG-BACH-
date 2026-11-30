@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 
 import type { RouteId } from '@/router'
+import { TINT } from '@/ui/tints'
 
 export interface NavItem {
   id: RouteId
@@ -56,17 +57,17 @@ export const MOBILE_PRIMARY: RouteId[] = ['inicio', 'tareas', 'jardin', 'calenda
  * al estilo de Ajustes de iOS. Es decorativo: el nombre siempre va escrito.
  */
 export const NAV_TINTS: Record<RouteId, string> = {
-  inicio: '#007aff',
-  tareas: '#5856d6',
-  calendario: '#ff3b30',
-  estudio: '#0a8f86',
-  jardin: '#34c759',
-  asignaturas: '#ff9500',
-  notas: '#af52de',
-  examenes: '#0a6fb0',
-  estadisticas: '#34c759',
-  objetivos: '#ff2d55',
-  ajustes: '#8e8e93',
+  inicio: 'var(--c-accent-fill)',
+  tareas: TINT.orange,
+  calendario: TINT.red,
+  estudio: TINT.indigo,
+  jardin: TINT.green,
+  asignaturas: TINT.amber,
+  notas: TINT.violet,
+  examenes: TINT.pink,
+  estadisticas: TINT.cyan,
+  objetivos: TINT.red,
+  ajustes: TINT.gray,
 }
 
 /**

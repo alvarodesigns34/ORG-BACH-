@@ -59,7 +59,7 @@
   --sub-sky-quiet: #e2effa;
   --sub-sage: #3a7144;
   --sub-sage-quiet: #e5f1e7;
-  --sub-amber: #8f5d00;
+  --sub-amber: #aa5500;
   --sub-amber-quiet: #fbefd8;
   --sub-terracotta: #b0442b;
   --sub-terracotta-quiet: #fbe8e2;
@@ -69,7 +69,7 @@
   --sub-teal-quiet: #def2f0;
   --sub-indigo: #4b4fc4;
   --sub-indigo-quiet: #e9e9fb;
-  --sub-moss: #5b6e12;
+  --sub-moss: #517700;
   --sub-moss-quiet: #eef2da;
   --sub-clay: #8a5235;
   --sub-clay-quiet: #f4e9e2;
@@ -226,6 +226,90 @@
   --pane-hover-light: rgb(255 255 255 / 0.065);
   --pane-shadow: 0 1px 1px rgb(0 0 0 / 0.45), 0 14px 36px -12px rgb(0 0 0 / 0.68),
     0 0 0 0.5px rgb(255 255 255 / 0.04);
+}
+
+
+/* --- Color principal elegido en Ajustes (ui/look.ts) ---
+   El azul es el de :root. Cada color repite los cuatro tokens del acento en
+   claro y en oscuro; el texto pasa AA (4,5:1) sobre el relleno gris en claro
+   y sobre #2c2c30 en oscuro, y el blanco pasa AA sobre el relleno. */
+:root[data-accent='indigo'] {
+  --c-accent: #5d51d1;
+  --c-accent-strong: #4e3dbc;
+  --c-accent-fill: #6158dd;
+  --c-accent-quiet: #edefff;
+}
+:root[data-theme='dark'][data-accent='indigo'] {
+  --c-accent: #a09dff;
+  --c-accent-strong: #b5b3ff;
+  --c-accent-fill: #6158dd;
+  --c-accent-quiet: #222146;
+}
+:root[data-accent='violeta'] {
+  --c-accent: #8c3ec2;
+  --c-accent-strong: #7a29ae;
+  --c-accent-fill: #9046c9;
+  --c-accent-quiet: #f5ecfd;
+}
+:root[data-theme='dark'][data-accent='violeta'] {
+  --c-accent: #c891f5;
+  --c-accent-strong: #d6a8ff;
+  --c-accent-fill: #9046c9;
+  --c-accent-quiet: #301b40;
+}
+:root[data-accent='rosa'] {
+  --c-accent: #c01a5e;
+  --c-accent-strong: #ab004e;
+  --c-accent-fill: #cc2c66;
+  --c-accent-quiet: #ffeaee;
+}
+:root[data-theme='dark'][data-accent='rosa'] {
+  --c-accent: #ff7fa3;
+  --c-accent-strong: #ff9bb6;
+  --c-accent-fill: #cc2c66;
+  --c-accent-quiet: #411522;
+}
+:root[data-accent='naranja'] {
+  --c-accent: #b23e00;
+  --c-accent-strong: #9d2a00;
+  --c-accent-fill: #c24f00;
+  --c-accent-quiet: #fcece5;
+}
+:root[data-theme='dark'][data-accent='naranja'] {
+  --c-accent: #ff9a5c;
+  --c-accent-strong: #ffb07e;
+  --c-accent-fill: #c24f00;
+  --c-accent-quiet: #3d1c09;
+}
+:root[data-accent='verde'] {
+  --c-accent: #00752b;
+  --c-accent-strong: #006318;
+  --c-accent-fill: #05843b;
+  --c-accent-quiet: #e8f4ea;
+}
+:root[data-theme='dark'][data-accent='verde'] {
+  --c-accent: #5fd27a;
+  --c-accent-strong: #7fe095;
+  --c-accent-fill: #05843b;
+  --c-accent-quiet: #112d18;
+}
+:root[data-accent='grafito'] {
+  --c-accent: #48484d;
+  --c-accent-strong: #3a3a3f;
+  --c-accent-fill: #4a4b52;
+  --c-accent-quiet: #eceef1;
+}
+:root[data-theme='dark'][data-accent='grafito'] {
+  --c-accent: #d1d1d6;
+  --c-accent-strong: #e5e5ea;
+  --c-accent-fill: #636366;
+  --c-accent-quiet: #2c2c2e;
+}
+
+/* Texto grande: todo va en rem, así que basta con subir la base (17 px, el
+   «Grande» de iOS). Los márgenes crecen con él, como en las apps nativas. */
+:root[data-text='grande'] {
+  font-size: 106.25%;
 }
 
 @theme inline {
@@ -818,6 +902,11 @@ html {
   animation: ambient-breathe 26s ease-in-out infinite;
   will-change: transform;
 }
+/* Fondo «Liso» (Ajustes → Apariencia): sin luz de color. */
+:root[data-ambient='liso'] .ambient {
+  display: none;
+}
+
 /* App instalada: iOS/iPadOS 26 tiñe y desenfoca la franja de arriba con el
    color de fondo de la página (no se puede apagar). Si ahí el fondo es ese
    mismo color liso, el tinte no se distingue: la luz de color empieza más
@@ -2646,4 +2735,33 @@ button:active > .switch-thumb {
 .segmented-option {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
+}
+
+/* Inicio: el resumen del día. Separadores verticales finos entre columnas,
+   que no llegan a los bordes, como los de las tablas agrupadas de iOS. */
+.today-summary-cell::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 0.5px;
+  background: var(--c-hairline-strong);
+}
+
+/* Ajustes → Color principal: muestras redondas con canto de luz; la elegida
+   lleva un aro del mismo color separado por un hueco, como en iOS. */
+.accent-swatch {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sw) 78%, white), var(--sw));
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.45),
+    inset 0 -1px 0.5px rgb(0 0 0 / 0.12),
+    0 2px 6px -2px color-mix(in srgb, var(--sw) 60%, transparent);
+  transition: transform 300ms var(--spring), box-shadow 240ms var(--ease-std);
+}
+.accent-swatch.is-on {
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.45),
+    0 0 0 2.5px var(--pane-solid),
+    0 0 0 4.5px var(--sw);
 }

@@ -29,6 +29,8 @@ import { exitFast, haptic, spring } from '@/ui/motion'
 import { cx } from '@/ui/primitives'
 import { primeKeyboard } from '@/ui/keyboardPrimer'
 import { tintFill } from './navigation'
+import { TINT } from '@/ui/tints'
+import { useLook } from '@/ui/look'
 import { toggleSidebar, useSidebarPrefs } from './sidebarState'
 
 // ---------------------------------------------------------------------------
@@ -76,10 +78,10 @@ export const CREATE_ITEMS: {
   /** Atajo de teclado (ver `shortcuts.tsx`). */
   key?: string
 }[] = [
-  { kind: 'tarea', label: 'Tarea', icon: ListChecks, tint: '#5e5ce6', key: 'C' },
-  { kind: 'examen', label: 'Examen', icon: NotebookPen, tint: '#ff453a', needsSubject: true, key: 'E' },
-  { kind: 'nota', label: 'Nota', icon: GraduationCap, tint: '#bf5af2', needsSubject: true, key: 'G' },
-  { kind: 'evento', label: 'Evento', icon: CalendarPlus, tint: '#ff9f0a', key: 'V' },
+  { kind: 'tarea', label: 'Tarea', icon: ListChecks, tint: TINT.orange, key: 'C' },
+  { kind: 'examen', label: 'Examen', icon: NotebookPen, tint: TINT.pink, needsSubject: true, key: 'E' },
+  { kind: 'nota', label: 'Nota', icon: GraduationCap, tint: TINT.violet, needsSubject: true, key: 'G' },
+  { kind: 'evento', label: 'Evento', icon: CalendarPlus, tint: TINT.red, key: 'V' },
 ]
 
 /**
@@ -357,14 +359,17 @@ export function CreateFab() {
  * la pantalla vuelve al acento. La transición la hace el CSS (`--amb`).
  */
 export function useAmbient(color: string | null | undefined): void {
+  // Solo con el fondo «Asignatura» la luz toma el color del contexto; con
+  // «Color» se queda en el color principal y con «Liso» no hay luz.
+  const { ambient } = useLook()
   useEffect(() => {
-    if (!color) return
+    if (!color || ambient !== 'asignatura') return
     const root = document.documentElement
     root.style.setProperty('--amb', color)
     return () => {
       root.style.removeProperty('--amb')
     }
-  }, [color])
+  }, [color, ambient])
 }
 
 // ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import { LazyMotion, MotionConfig } from 'motion/react'
 
 import { App } from './App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import './ui/look'
 import { installGlassLight } from './ui/glassLight'
 import { installLiquid } from './ui/liquid'
 import { installStaleVersionReload } from './ui/staleVersion'
