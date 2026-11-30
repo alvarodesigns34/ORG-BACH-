@@ -35,6 +35,8 @@ import { useToast } from '@/ui/Toast'
 import { AIRPORTS, AIRPORT_BY_IATA } from '@/features/study/airports'
 import type { Padding } from '@/features/study/flightMap'
 import { mapEdgeColor } from '@/features/study/mapStyle'
+import { FlightPlant, GardenChip, GardenSheet, LandedGrowth, useGarden } from '@/features/garden/Garden'
+import { gardenGrowth } from '@/domain/garden'
 import { BookingPanel, HomePanel, PANEL_WIDTH, SidePanel, type HomeTab } from '@/features/study/Panels'
 import { SeatPicker, type SeatChoice } from '@/features/study/SeatPicker'
 import { QuickStart, StudyHome } from '@/features/study/StudyHome'
@@ -112,6 +114,8 @@ export default function StudyView() {
   const [tab, setTab] = useState<HomeTab>('resumen')
   /** Hoja de actividad (resumen, diario, pasaporte) abierta sobre la entrada. */
   const [activity, setActivity] = useState(false)
+  /** Jardín abierto sobre la entrada. */
+  const [gardenOpen, setGardenOpen] = useState(false)
   const [minutes, setMinutes] = useState(prefs.minutes)
   const [destIata, setDestIata] = useState<string | null>(null)
   const [seat, setSeat] = useState<SeatChoice | null>(null)
@@ -241,6 +245,13 @@ export default function StudyView() {
   const flightTo = sessionShown ? AIRPORT_BY_IATA.get(sessionShown.to) : undefined
   const now = useNow(stage === 'vuelo' && !!active && (!active.pausedAt || inLayover(active)), 1000)
   const prog = active ? flightProgress(active, now) : stage === 'aterrizado' ? 1 : 0
+  // El jardín crece con los minutos de los vuelos (y en directo con el que
+  // está en el aire). Solo se calcula: no guarda nada nuevo.
+  const garden = useGarden(data.sessions, stage === 'vuelo' ? active : undefined, now)
+  const growth = useMemo(
+    () => (stage === 'aterrizado' && landedId ? gardenGrowth(data.sessions, landedId) : null),
+    [stage, landedId, data.sessions],
+  )
   const remaining = active ? flightRemaining(active, now) : 0
   const onLayover = !!active && inLayover(active)
   const layoverLeft = active ? layoverRemainingMs(active, now) : 0
@@ -568,7 +579,7 @@ export default function StudyView() {
   const hudReady = mapSettled || hudTimedOut
 
   const showToolbar =
-    stage === 'inicio' || stage === 'reserva' || stage === 'vuelo' || stage === 'aterrizado'
+    (stage === 'inicio' && !gardenOpen) || stage === 'reserva' || stage === 'vuelo' || stage === 'aterrizado'
 
   // En vuelo, sin tocar nada unos segundos, los controles de arriba se
   // apartan y queda el mapa con el avión y la tarjeta del vuelo. Cualquier
@@ -639,14 +650,21 @@ export default function StudyView() {
           <StudyHome
             key="entrada"
             origin={origin}
-            hidden={activity}
+            hidden={activity || gardenOpen}
             onExit={leave}
             onActivity={(next) => {
               setTab(next)
               setActivity(true)
             }}
             onStart={startBooking}
+            garden={<GardenChip garden={garden} subjects={subjectMap} onOpen={() => setGardenOpen(true)} />}
           />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {stage === 'inicio' && gardenOpen && (
+          <GardenSheet key="jardin" garden={garden} subjects={subjectMap} onClose={() => setGardenOpen(false)} />
         )}
       </AnimatePresence>
 
@@ -869,6 +887,7 @@ export default function StudyView() {
               dispatch({ type: 'session/layover', id: active.id, minutes: prefs.layover })
             }}
             onAbandon={abandon}
+            plant={<FlightPlant garden={garden} subjects={subjectMap} />}
           />
         )}
 
@@ -895,6 +914,7 @@ export default function StudyView() {
               subject={sessionShown.subjectId ? subjectMap.get(sessionShown.subjectId) : undefined}
               task={landedTask}
               isNewCity={isNewCity}
+              growth={growth ? <LandedGrowth growth={growth} subjects={subjectMap} /> : undefined}
               onCompleteTask={() => {
                 if (landedTask && landedTask.status !== 'completada') {
                   haptic('success')

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { m as motion } from 'motion/react'
 import { BookOpen, ChartNoAxesColumn, ChevronLeft, Plane, Stamp } from 'lucide-react'
 
@@ -38,7 +39,10 @@ export function StudyHome({
   onExit,
   onActivity,
   onStart,
+  garden,
 }: {
+  /** La planta del jardín que está creciendo (abre el jardín). */
+  garden?: ReactNode
   origin: Airport
   /** La hoja de actividad está abierta: se apartan los controles de la izquierda. */
   hidden: boolean
@@ -101,6 +105,7 @@ export function StudyHome({
         inert={hidden}
         className="study-home-dock absolute z-10 flex flex-col gap-3"
       >
+        {garden}
         <button
           type="button"
           onClick={() => {

@@ -729,8 +729,11 @@ export function FlightHud({
   onPause,
   onBreak,
   onAbandon,
+  plant,
   ready = true,
 }: {
+  /** La planta del jardín que crece con este vuelo. */
+  plant?: ReactNode
   /**
    * El globo ya está pintado (o no hay mapa). El HUD espera a esto para
    * entrar: así el reloj y la ruta aparecen sobre el mapa, no sobre el vacío.
@@ -871,7 +874,9 @@ export function FlightHud({
               </button>
             </div>
 
-            <div className="study-flight-distance">
+            <div className="study-flight-distance flex items-end justify-end gap-4">
+              {plant && <div className="study-flight-plant shrink-0">{plant}</div>}
+              <div>
               <p className="text-[0.75rem] font-medium text-ink-3 mb-1.5">
                 {layoverPending && layoverCity
                   ? `${layoverMarks.length > 1 ? `${layoverMarks.length} escalas · ` : ''}próxima en ${layoverCity}`
@@ -882,6 +887,7 @@ export function FlightHud({
                 <CountUp value={Math.round(remainingKm)} format={(v) => Math.round(v ?? 0).toLocaleString('es')} />
                 <span className="text-[1rem] font-semibold text-ink-3 ml-1">km</span>
               </span>
+              </div>
             </div>
           </div>
         </div>
@@ -1045,7 +1051,10 @@ export function LandedCard({
   onCompleteTask,
   onAgain,
   onDone,
+  growth,
 }: {
+  /** Lo que creció el jardín con este vuelo. */
+  growth?: ReactNode
   session: FocusSession
   city: string
   subject?: Subject
@@ -1107,6 +1116,8 @@ export function LandedCard({
               color={subject ? colorVar(subject.color) : undefined}
             />
           </div>
+
+          {growth}
 
           {task && (
             <button
