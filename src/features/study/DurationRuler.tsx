@@ -132,12 +132,16 @@ export function DurationRuler({
                 className="absolute left-0 right-0 flex items-center gap-1.5"
                 style={{ top: (m - min) * PX, transform: 'translateY(-50%)' }}
               >
-                <span
-                  className={cx(
-                    'h-px rounded-full shrink-0',
-                    hour ? 'w-5 bg-ink-2' : quarter ? 'w-3.5 bg-ink-3' : 'w-2 bg-ink-3/50',
-                  )}
-                />
+                {/* Las marcas van en un carril fijo de 24 px: la flecha azul
+                    del centro mide eso y ya no se pisa con la cifra. */}
+                <span className="w-6 shrink-0 flex">
+                  <span
+                    className={cx(
+                      'h-px rounded-full shrink-0',
+                      hour ? 'w-5 bg-ink-2' : quarter ? 'w-3.5 bg-ink-3' : 'w-2 bg-ink-3/50',
+                    )}
+                  />
+                </span>
                 {quarter && (
                   <span
                     className={cx(

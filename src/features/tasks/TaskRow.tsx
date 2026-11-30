@@ -18,7 +18,7 @@ import { useDispatch, useToday } from '@/state/StoreProvider'
 import { Checkbox } from '@/ui/fields'
 import { Menu } from '@/ui/Menu'
 import { exitFast, haptic, spring, useCoarsePointer } from '@/ui/motion'
-import { PriorityMark, PRIORITY_COLOR, PRIORITY_LABEL, SubjectTag, cx } from '@/ui/primitives'
+import { PRIORITY_COLOR, PRIORITY_LABEL, SubjectTag, cx } from '@/ui/primitives'
 import { useToast } from '@/ui/Toast'
 
 interface TaskRowProps {
@@ -237,19 +237,21 @@ export function TaskRow({ task, subject, onOpen, hideSubject, className, reorder
             done ? 'text-ink-3 line-through decoration-ink-3/50' : 'text-ink',
           )}
         >
-          {/* iPhone: la prioridad alta se marca con «!!» delante del título,
-              como en Recordatorios; la normal y la baja no llevan marca. */}
+          {/* La prioridad alta se marca con «!!» delante del título, como en
+              Recordatorios, igual en iPhone y en iPad (antes el iPad usaba
+              unas barritas que solo se distinguían por el color). La normal y
+              la baja no llevan marca. */}
           {!done && (task.priority === 'alta' || task.priority === 'urgente') && (
             <span
               aria-hidden
-              className="sm:hidden font-bold mr-1"
+              className="font-bold mr-1"
               style={{ color: PRIORITY_COLOR[task.priority] }}
             >
               {task.priority === 'urgente' ? '!!!' : '!!'}
             </span>
           )}
           {!done && (task.priority === 'alta' || task.priority === 'urgente') && (
-            <span className="sr-only sm:hidden">Prioridad {PRIORITY_LABEL[task.priority].toLowerCase()}: </span>
+            <span className="sr-only">Prioridad {PRIORITY_LABEL[task.priority].toLowerCase()}: </span>
           )}
           {task.title}
         </span>
@@ -288,7 +290,6 @@ export function TaskRow({ task, subject, onOpen, hideSubject, className, reorder
       </button>
 
       <div className="flex items-center gap-1 shrink-0 pt-0.5">
-        {!done && <PriorityMark priority={task.priority} className="max-sm:hidden" />}
 
         <Menu
           label={`Acciones de ${task.title}`}

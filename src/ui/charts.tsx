@@ -295,9 +295,19 @@ export function LineChart({
               </g>
             )}
 
-            {/* Solo la primera y la última etiqueta del eje: el resto sobra. */}
+            {/* Primera, última y, si hay sitio, una o dos intermedias: con
+                solo los extremos no se sabía dónde caía cada punto. */}
             {points.length > 0 && (
               <>
+                {points.length >= 5 &&
+                  (plotWidth > 420 ? [1 / 3, 2 / 3] : [1 / 2]).map((f) => {
+                    const i = Math.round(f * (points.length - 1))
+                    return (
+                      <text key={f} x={scaleX(i)} y={height - 6} textAnchor="middle" className={AXIS_TEXT}>
+                        {points[i].label}
+                      </text>
+                    )
+                  })}
                 <text x={padding.left} y={height - 6} textAnchor="start" className={AXIS_TEXT}>
                   {points[0].label}
                 </text>

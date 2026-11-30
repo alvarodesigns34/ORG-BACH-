@@ -39,6 +39,14 @@ export async function warmUpMapAssets(): Promise<void> {
   await Promise.allSettled([
     fetch(workerUrl, { credentials: 'same-origin' }),
     fetch(VECTOR_TILEJSON, { mode: 'cors', credentials: 'omit' }),
+    // Las letras de los nombres (países, mares): MapLibre las pedía solo
+    // después de las teselas, otra vuelta de red antes de ver el globo.
+    ...['Noto Sans Bold', 'Noto Sans Italic', 'Noto Sans Regular'].map((font) =>
+      fetch(`https://tiles.openfreemap.org/fonts/${encodeURIComponent(font)}/0-255.pbf`, {
+        mode: 'cors',
+        credentials: 'omit',
+      }),
+    ),
   ])
 }
 

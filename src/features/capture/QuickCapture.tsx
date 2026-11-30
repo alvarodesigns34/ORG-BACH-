@@ -168,16 +168,27 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
         <div className="form-group">
           <div className="form-row flex items-center gap-2 pl-4 pr-2">
             <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
-            <input
+            {/* Varias líneas a la vista (sin saltos: Intro apunta). En un campo
+                de una línea, una frase larga solo dejaba ver su final. */}
+            <textarea
               data-autofocus
+              rows={1}
               value={text}
               enterKeyHint="done"
               aria-label={kind === 'tarea' ? 'Tarea en una línea' : 'Nota en una línea'}
               aria-invalid={!!error}
               placeholder={kind === 'tarea' ? 'Problemas física mañana' : 'Examen tema 4 mates 7,5'}
+              ref={(node) => {
+                if (!node) return
+                node.style.height = 'auto'
+                node.style.height = `${Math.min(node.scrollHeight, 132)}px`
+              }}
               onChange={(e) => {
-                setText(e.target.value)
+                setText(e.target.value.replace(/\n/g, ' '))
                 if (error) setError(null)
+                const node = e.currentTarget
+                node.style.height = 'auto'
+                node.style.height = `${Math.min(node.scrollHeight, 132)}px`
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -185,7 +196,7 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
                   submit()
                 }
               }}
-              className="flex-1 min-w-0 h-[3.25rem] bg-transparent text-[1.0625rem] text-ink placeholder:text-ink-3 focus:outline-none"
+              className="flex-1 min-w-0 min-h-[3.25rem] py-[0.95rem] resize-none leading-[1.35] bg-transparent text-[1.0625rem] text-ink placeholder:text-ink-3 focus:outline-none"
             />
           </div>
         </div>
