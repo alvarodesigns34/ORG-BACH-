@@ -19,6 +19,7 @@ import {
   Plus,
   Sparkles,
   Target,
+  Timer,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
@@ -68,6 +69,8 @@ import { ExamCarousel } from '@/features/exams/ExamCarousel'
 import { Ring, Sparkline } from '@/ui/charts'
 import { exitFast, haptic, spring } from '@/ui/motion'
 import { Button, CountUp, cx } from '@/ui/primitives'
+import { TINT } from '@/ui/tints'
+import { minutesByDay } from '@/domain/study'
 import { BackupNudge } from '@/features/backup/Backups'
 import { FlightBanner } from '@/features/study/FlightBanner'
 
@@ -79,40 +82,40 @@ const WIDGETS: Record<
   HomeWidgetId,
   { label: string; icon: LucideIcon; tint: string; size: 'sm' | 'lg' | 'xl'; href?: string }
 > = {
-  ahora: { label: 'Ahora', icon: Clock3, tint: '#0a84ff', size: 'xl' },
-  hoy: { label: 'Para hoy', icon: ListChecks, tint: '#5e5ce6', size: 'lg', href: hrefFor('tareas') },
+  ahora: { label: 'Ahora', icon: Clock3, tint: 'var(--c-accent-fill)', size: 'lg' },
+  hoy: { label: 'Para hoy', icon: ListChecks, tint: TINT.orange, size: 'lg', href: hrefFor('tareas') },
   examenes: {
     label: 'Exámenes',
     icon: NotebookPen,
-    tint: '#ff453a',
+    tint: TINT.pink,
     size: 'lg',
     href: hrefFor('examenes'),
   },
   media: {
     label: 'Media',
     icon: GraduationCap,
-    tint: '#bf5af2',
+    tint: TINT.violet,
     size: 'sm',
     href: hrefFor('notas'),
   },
   semana: {
     label: 'Próximos 7 días',
     icon: CalendarRange,
-    tint: '#ff9f0a',
+    tint: TINT.red,
     size: 'lg',
     href: hrefFor('calendario'),
   },
   objetivos: {
     label: 'Objetivos',
     icon: Target,
-    tint: '#ff375f',
+    tint: TINT.red,
     size: 'sm',
     href: hrefFor('objetivos'),
   },
   // Ancho completo: los avisos son frases largas y, a media fila, dejaban
   // un hueco vacío al lado.
-  avisos: { label: 'Avisos', icon: BellRing, tint: '#ff9f0a', size: 'xl' },
-  actividad: { label: 'Actividad reciente', icon: History, tint: '#8e8e93', size: 'lg' },
+  avisos: { label: 'Avisos', icon: BellRing, tint: TINT.amber, size: 'xl' },
+  actividad: { label: 'Actividad reciente', icon: History, tint: TINT.gray, size: 'lg' },
 }
 
 const SPAN = {
@@ -204,25 +207,6 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
   // El próximo examen por hacer: uno de hoy que ya pasó no cuenta.
   const nextExam = usePendingExams(1)[0]
 
-  // Una frase que resume el día, bajo el saludo.
-  const brief = useMemo(() => {
-    const parts: string[] = []
-    const n = summary.today.length
-    parts.push(n === 0 ? 'Nada pendiente para hoy' : n === 1 ? '1 tarea para hoy' : `${n} tareas para hoy`)
-    if (nextExam) {
-      const days = daysUntil(nextExam.date, today)
-      const name = subjects.get(nextExam.subjectId)?.shortName ?? 'examen'
-      parts.push(
-        days === 0
-          ? `examen de ${name} hoy`
-          : days === 1
-            ? `examen de ${name} mañana`
-            : `examen de ${name} en ${days} días`,
-      )
-    }
-    return parts.join(' · ')
-  }, [summary.today.length, nextExam, today, subjects])
-
   const renderWidget = (id: HomeWidgetId): ReactNode => {
     switch (id) {
       case 'ahora':
@@ -263,26 +247,6 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
       <PageHeader
         eyebrow={formatLongDate(today)}
         title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        subtitle={
-          <>
-            <span className="max-sm:hidden">{brief}</span>
-            <TodayChips
-              tasks={summary.today.length}
-              exam={
-                nextExam
-                  ? {
-                      days: daysUntil(nextExam.date, today),
-                      name: subjects.get(nextExam.subjectId)?.shortName ?? 'Examen',
-                      color: (() => {
-                        const subject = subjects.get(nextExam.subjectId)
-                        return subject ? colorVar(subject.color) : 'var(--c-danger)'
-                      })(),
-                    }
-                  : null
-              }
-            />
-          </>
-        }
         compactTitle="Inicio"
         large
         actions={
@@ -298,6 +262,23 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
         }
       />
 
+      {/* --- El día de un vistazo: tres cifras que se tocan --- */}
+      <TodaySummary
+        tasks={summary.today.length}
+        exam={
+          nextExam
+            ? {
+                days: daysUntil(nextExam.date, today),
+                name: subjects.get(nextExam.subjectId)?.shortName ?? 'Examen',
+                color: (() => {
+                  const subject = subjects.get(nextExam.subjectId)
+                  return subject ? colorVar(subject.color) : TINT.pink
+                })(),
+              }
+            : null
+        }
+      />
+
       {/* --- Vuelo en curso del modo estudio --- */}
       <FlightBanner />
 
@@ -305,7 +286,7 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
       <BackupNudge />
 
       {/* --- Tablero --- */}
-      <div className="grid grid-cols-2 md:grid-cols-4 grid-flow-dense gap-3 sm:gap-4 lg:gap-5">
+      <div className="grid grid-cols-2 md:grid-cols-4 grid-flow-dense gap-x-3 gap-y-6 sm:gap-x-4 lg:gap-x-5 lg:gap-y-7">
         <AnimatePresence initial={false} mode="popLayout">
           {shown.map((id, index) => (
             <WidgetFrame
@@ -367,35 +348,91 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
 }
 
 /**
- * El resumen del día en el iPhone: en vez de una frase gris, dos píldoras de
- * color que se tocan, como los atajos de Salud o de Recordatorios. Cada una
- * lleva a su sitio.
+ * El día de un vistazo, bajo el saludo: tareas de hoy, próximo examen y
+ * minutos estudiados, como las cifras de Actividad o de Salud. Una sola
+ * tarjeta con tres columnas: la cifra manda, el color solo marca el icono.
+ * Cada columna lleva a su sitio.
  */
-function TodayChips({
+function TodaySummary({
   tasks,
   exam,
 }: {
   tasks: number
   exam: { days: number; name: string; color: string } | null
 }) {
-  const when = (d: number) => (d <= 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`)
+  const { data } = useStore()
+  const today = useToday()
+  const studied = useMemo(() => minutesByDay(data.sessions).get(today) ?? 0, [data.sessions, today])
+  const cells: {
+    key: string
+    href: string
+    icon: LucideIcon
+    tint: string
+    label: string
+    value: string
+    unit?: string
+  }[] = [
+    {
+      key: 'tareas',
+      href: hrefFor('tareas', { vista: 'hoy' }),
+      icon: ListChecks,
+      tint: TINT.orange,
+      label: 'Para hoy',
+      value: String(tasks),
+      unit: tasks === 1 ? 'tarea' : 'tareas',
+    },
+    exam
+      ? {
+          key: 'examen',
+          href: hrefFor('examenes'),
+          icon: NotebookPen,
+          tint: exam.color,
+          label: exam.name,
+          value: exam.days <= 0 ? 'Hoy' : exam.days === 1 ? 'Mañana' : String(exam.days),
+          unit: exam.days > 1 ? 'días' : undefined,
+        }
+      : {
+          key: 'examen',
+          href: hrefFor('examenes'),
+          icon: NotebookPen,
+          tint: TINT.pink,
+          label: 'Exámenes',
+          value: '—',
+          unit: 'ninguno',
+        },
+    {
+      key: 'estudio',
+      href: hrefFor('jardin'),
+      icon: Timer,
+      tint: TINT.indigo,
+      label: 'Estudiado',
+      value: studied >= 60 ? (studied / 60).toLocaleString('es-ES', { maximumFractionDigits: 1 }) : String(studied),
+      unit: studied >= 60 ? 'h hoy' : 'min hoy',
+    },
+  ]
   return (
-    <span className="sm:hidden flex flex-wrap gap-2 mt-3">
-      <a
-        href={hrefFor('tareas', { vista: 'hoy' })}
-        className="today-chip pressable"
-        style={{ ['--tint' as string]: '#5856d6' }}
-      >
-        <ListChecks className="size-[15px]" strokeWidth={2.4} />
-        {tasks === 0 ? 'Nada para hoy' : tasks === 1 ? '1 tarea hoy' : `${tasks} tareas hoy`}
-      </a>
-      {exam && (
-        <a href={hrefFor('examenes')} className="today-chip pressable" style={{ ['--tint' as string]: exam.color }}>
-          <GraduationCap className="size-[15px]" strokeWidth={2.4} />
-          {exam.name} {when(exam.days)}
+    <div className="card today-summary grid grid-cols-3 mb-6 lg:mb-7 overflow-hidden" role="list">
+      {cells.map((cell, i) => (
+        <a
+          key={cell.key}
+          role="listitem"
+          href={cell.href}
+          className={cx(
+            'pressable group relative min-w-0 flex flex-col gap-1 px-3.5 sm:px-5 py-3.5 sm:py-4 active:bg-fill transition-colors',
+            i > 0 && 'today-summary-cell',
+          )}
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            <cell.icon aria-hidden className="size-[15px] shrink-0" strokeWidth={2.4} style={{ color: cell.tint }} />
+            <span className="text-[0.8125rem] font-semibold text-ink-2 truncate">{cell.label}</span>
+          </span>
+          <span className="flex items-baseline gap-1 min-w-0">
+            <span className="numeral text-[1.75rem] sm:text-[2rem] leading-none text-ink">{cell.value}</span>
+            {cell.unit && <span className="text-[0.8125rem] font-medium text-ink-3 truncate">{cell.unit}</span>}
+          </span>
         </a>
-      )}
-    </span>
+      ))}
+    </div>
   )
 }
 
@@ -606,7 +643,12 @@ function EditTray({
   )
 }
 
-/** Tarjeta con cabecera (icono, nombre, enlace) y cuerpo. */
+/**
+ * Una tarjeta de Inicio: el título va FUERA, encima, en negro y negrita, como
+ * las secciones de Fitness, Salud o la App Store («Para hoy ›»). El color lo
+ * pone el contenido (asignaturas, anillos), no la cabecera: antes cada
+ * tarjeta llevaba su título de un color y el conjunto parecía un arcoíris.
+ */
 function WidgetCard({
   id,
   action,
@@ -614,68 +656,58 @@ function WidgetCard({
   flush,
   className,
   style,
+  outside,
 }: {
   id: HomeWidgetId
   action?: ReactNode
-  children: ReactNode
+  children?: ReactNode
   /** El cuerpo llega hasta los bordes (listas). */
   flush?: boolean
   className?: string
   style?: React.CSSProperties
+  /** Contenido sin tarjeta, bajo el título (el carrusel de exámenes del iPhone). */
+  outside?: ReactNode
 }) {
   const meta = WIDGETS[id]
-  // Cabecera de las tarjetas de Salud o de los widgets: el símbolo y el
-  // nombre en el color de la tarjeta, sin ficha; el contenido manda.
-  const color = `color-mix(in srgb, ${meta.tint} 82%, var(--c-ink))`
-  const head = (
+  const title = (
     <>
-      <meta.icon
-        aria-hidden
-        className={cx(
-          'size-[18px] shrink-0',
-          meta.href && 'transition-transform duration-300 ease-[var(--spring)] group-hover:scale-110',
-        )}
-        strokeWidth={2.4}
-        style={{ color }}
-      />
-      <h2
-        className="text-[0.9375rem] font-semibold tracking-[-0.01em] truncate"
-        style={{ color }}
-      >
+      <h2 className="text-[1.1875rem] sm:text-[1.25rem] font-bold tracking-[-0.022em] text-ink truncate">
         {meta.label}
       </h2>
       {meta.href && (
         <ChevronRight
-          className="size-4 text-ink-3 -ml-0.5 transition-[transform,color] duration-300 ease-[var(--spring)] group-hover:translate-x-0.5 group-hover:text-ink-2"
+          aria-hidden
+          className="size-[18px] text-ink-3 shrink-0 transition-transform duration-300 ease-[var(--spring)] group-hover:translate-x-0.5"
           strokeWidth={2.6}
         />
       )}
     </>
   )
   return (
-    <section
-      className={cx('card h-full flex flex-col overflow-hidden', className)}
-      style={style}
-      aria-label={meta.label}
-    >
-      <header className="flex items-center justify-between gap-2 pl-[1.125rem] pr-3.5 pt-4 pb-2 min-h-[3.25rem]">
+    <section className="h-full flex flex-col min-w-0" aria-label={meta.label}>
+      <header className="flex items-center justify-between gap-2 px-1 pb-2 min-h-[2.25rem]">
         {meta.href ? (
-          <a href={meta.href} className="group pressable flex items-center gap-2 min-w-0 rounded-full">
-            {head}
+          <a href={meta.href} className="group pressable flex items-center gap-1 min-w-0 rounded-full">
+            {title}
           </a>
         ) : (
-          <div className="flex items-center gap-2 min-w-0">{head}</div>
+          <div className="flex items-center gap-1 min-w-0">{title}</div>
         )}
         {action && <div className="widget-action shrink-0">{action}</div>}
       </header>
-      <div className={cx('flex-1 min-h-0 flex flex-col', !flush && 'px-[1.125rem] pb-[1.125rem]')}>{children}</div>
+      {outside}
+      {children !== undefined && (
+        <div className={cx('card flex-1 flex flex-col overflow-hidden', className)} style={style}>
+          <div className={cx('flex-1 min-h-0 flex flex-col', !flush && 'p-[1.125rem]')}>{children}</div>
+        </div>
+      )}
     </section>
   )
 }
 
 function Quiet({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[0.875rem] leading-snug text-ink-3 text-pretty px-4 pb-4 pt-1">{children}</p>
+    <p className="text-[0.9375rem] leading-snug text-ink-3 text-pretty p-4">{children}</p>
   )
 }
 
@@ -822,7 +854,7 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
       </div>
 
       {/* --- El día, de la primera clase a la última --- */}
-      <div className="mt-5" aria-hidden>
+      <div className="mt-auto pt-5" aria-hidden>
         <div className="relative h-9">
           {classes.map((item, i) => {
             const state = minutes >= item.end ? 'done' : minutes >= item.start ? 'now' : 'next'
@@ -984,6 +1016,12 @@ function ExamsWidget({
           </button>
         ) : undefined
       }
+      outside={
+        exams.length > 0 ? (
+          <ExamCarousel className="sm:hidden" bleed exams={exams} subjects={subjects} today={today} onOpen={onOpen} />
+        ) : undefined
+      }
+      className={exams.length > 0 ? 'max-sm:hidden' : undefined}
     >
       {exams.length === 0 ? (
         <Quiet>
@@ -993,9 +1031,7 @@ function ExamsWidget({
         </Quiet>
       ) : (
         <>
-          {/* iPhone: tarjetas con la cuenta atrás que se deslizan de lado. */}
-          <ExamCarousel className="sm:hidden" exams={exams} subjects={subjects} today={today} onOpen={onOpen} />
-          <ul className="max-sm:hidden">
+          <ul>
             {exams.map((exam, i) => (
               <li key={exam.id} className={cx(i > 0 && 'inset-separator-wide')}>
                 <ExamCard exam={exam} subject={subjects.get(exam.subjectId)} today={today} onOpen={onOpen} />
@@ -1025,7 +1061,7 @@ function AverageWidget() {
   )
   const tone = numeralTone(average, scale)
   const color =
-    tone === 'danger' ? 'var(--c-danger)' : tone === 'warn' ? 'var(--c-warn)' : 'var(--c-ok)'
+    tone === 'danger' ? 'var(--c-danger)' : tone === 'warn' ? 'var(--c-warn)' : 'var(--c-accent-fill)'
 
   return (
     <WidgetCard id="media">
@@ -1036,7 +1072,7 @@ function AverageWidget() {
               'numeral block text-[2.25rem]',
               tone === 'danger' && 'text-danger',
               tone === 'warn' && 'text-warn',
-              tone === 'ok' && 'text-ok',
+              tone === 'ok' && 'text-ink',
             )}
           >
             <CountUp value={average} format={(v) => formatGrade(v, scale)} />
@@ -1066,7 +1102,7 @@ function GoalsWidget() {
   const size = 84
   const stroke = 9
   const gap = 2.5
-  const fallback = ['#ff375f', '#30d158', '#0a84ff']
+  const fallback = [TINT.pink, TINT.green, TINT.blue]
 
   return (
     <WidgetCard id="objetivos">

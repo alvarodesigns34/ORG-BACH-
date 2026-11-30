@@ -123,30 +123,30 @@ export function WidgetSection() {
   return (
     <ListGroup header="Widget" footer={footer} id="widget">
       {token ? (
-        <ListRow icon={ClipboardCopy} tint="#5e5ce6" label="Copiar script para Scriptable" action="accent" onClick={copy} />
+        <ListRow icon={ClipboardCopy} tint="#655adb" label="Copiar script para Scriptable" action="accent" onClick={copy} />
       ) : key ? (
         <>
           <ListRow
             icon={KeyRound}
-            tint="#34c759"
+            tint="#39b457"
             label="Llave activa"
             value={key.used ? `Usada ${ago(key.used)}` : 'Sin usar todavía'}
           />
           <ListRow
             icon={LayoutGrid}
-            tint="#5e5ce6"
+            tint="#655adb"
             label="Crear una llave nueva"
             detail="La anterior deja de funcionar"
             action="accent"
             disabled={busy}
             onClick={() => void create()}
           />
-          <ListRow icon={Trash2} tint="#ff453a" label="Revocar llave" action="danger" disabled={busy} onClick={() => void revoke()} />
+          <ListRow icon={Trash2} tint="#ea3d38" label="Revocar llave" action="danger" disabled={busy} onClick={() => void revoke()} />
         </>
       ) : (
         <ListRow
           icon={LayoutGrid}
-          tint="#5e5ce6"
+          tint="#655adb"
           label="Crear widget de tareas"
           action="accent"
           disabled={!signedIn || busy || key === undefined}

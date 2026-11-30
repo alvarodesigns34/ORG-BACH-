@@ -93,7 +93,7 @@ export function DigestSection() {
     <ListGroup header="Notificaciones" footer={footer}>
       <RowSwitch
         icon={BellRing}
-        tint="#ff453a"
+        tint="#ea3d38"
         label="Resumen diario"
         checked={enabled}
         onChange={toggle}
@@ -103,7 +103,7 @@ export function DigestSection() {
         <>
           <RowSelect
             icon={Clock}
-            tint="#ff9f0a"
+            tint="#f67a0b"
             label="Hora"
             value={String(prefs.hour)}
             onChange={(value) => {
@@ -118,7 +118,7 @@ export function DigestSection() {
           />
           <ListRow
             icon={Send}
-            tint="#5e5ce6"
+            tint="#655adb"
             label="Enviar una prueba"
             disabled={busy}
             onClick={() => void run(sendTestDigest, 'Enviado. Debería llegarte en unos segundos.')}
@@ -127,7 +127,7 @@ export function DigestSection() {
       )}
       <RowSwitch
         icon={PlaneLanding}
-        tint="#0a84ff"
+        tint="#217bf4"
         label="Avisos de vuelo"
         checked={flights}
         onChange={toggleFlights}

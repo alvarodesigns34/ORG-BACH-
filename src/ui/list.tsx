@@ -88,7 +88,7 @@ export function ListRow({
             'tile grid place-items-center size-[30px] rounded-[8px] text-white shrink-0',
             interactive && 'transition-transform duration-300 ease-[var(--spring)] group-hover:scale-[1.08]',
           )}
-          style={{ background: tintFill(tint ?? '#8e8e93') }}
+          style={{ background: tintFill(tint ?? '#83868e') }}
         >
           <Icon className="size-[17px]" strokeWidth={2.2} />
         </span>

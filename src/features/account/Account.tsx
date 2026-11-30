@@ -227,20 +227,20 @@ export function AccountSection() {
         }
       >
         {status.phase === 'loading' ? (
-          <ListRow icon={Cloud} tint="#0a84ff" label="Comprobando la sesión…" />
+          <ListRow icon={Cloud} tint="#217bf4" label="Comprobando la sesión…" />
         ) : !signedIn ? (
           <ListRow
             icon={Cloud}
-            tint="#0a84ff"
+            tint="#217bf4"
             label="Iniciar sesión o crear cuenta"
             onClick={() => setSigningIn(true)}
           />
         ) : (
           <>
-            <ListRow icon={Mail} tint="#0a84ff" label="Cuenta" value={status.email} />
+            <ListRow icon={Mail} tint="#217bf4" label="Cuenta" value={status.email} />
             <ListRow
               icon={status.phase === 'offline' ? CloudOff : CloudCheck}
-              tint={status.phase === 'error' ? 'var(--c-danger)' : '#30b158'}
+              tint={status.phase === 'error' ? 'var(--c-danger)' : '#39b457'}
               label="Estado"
               value={statusText(status)}
             />

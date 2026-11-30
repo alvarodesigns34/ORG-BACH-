@@ -40,6 +40,7 @@ import * as storage from '@/storage/persistence'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { AccountAvatar } from '@/layout/chrome'
 import { ThemeToggle } from '@/layout/ThemeToggle'
+import { AppearanceRows } from '@/features/appearance/AppearanceRows'
 import { AccountSection } from '@/features/account/Account'
 import { DigestSection } from '@/features/notifications/DigestCard'
 import { WidgetSection } from '@/features/widget/WidgetSection'
@@ -186,7 +187,7 @@ export function SettingsView({ section }: { section?: string | null }) {
         <ListGroup header="Perfil">
           <RowInput
             icon={UserRound}
-            tint="#8e8e93"
+            tint="#83868e"
             label="Nombre"
             value={settings.userName}
             placeholder="Tu nombre"
@@ -194,7 +195,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <RowInput
             icon={GraduationCap}
-            tint="#bf5af2"
+            tint="#a155da"
             label="Curso"
             value={settings.course}
             placeholder="2.º de ESO, 1.º de Bachillerato…"
@@ -202,7 +203,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <RowInput
             icon={CalendarRange}
-            tint="#ff9f0a"
+            tint="#f67a0b"
             label="Curso académico"
             value={settings.academicYear}
             placeholder="2026/2027"
@@ -216,7 +217,7 @@ export function SettingsView({ section }: { section?: string | null }) {
         >
           <RowSelect
             icon={CalendarRange}
-            tint="#5e5ce6"
+            tint="#655adb"
             label="El curso se divide en"
             value={settings.periodScheme}
             onChange={(value) => {
@@ -233,7 +234,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           {schemeInfo(settings.periodScheme).periods.length > 1 && (
             <RowSelect
               icon={Layers}
-              tint="#0a84ff"
+              tint="#217bf4"
               label={`${periodLabel(settings.periodScheme)} actual`}
               value={settings.activeTerm}
               onChange={(activeTerm) => update({ activeTerm: activeTerm as TermId })}
@@ -244,12 +245,13 @@ export function SettingsView({ section }: { section?: string | null }) {
 
         <ListGroup
           header="Apariencia"
-          footer="«Automático» sigue la configuración de tu dispositivo."
+          footer="«Automático» sigue la configuración de tu dispositivo. El color principal, el fondo y el tamaño del texto se guardan solo en este dispositivo."
         >
-          <ListRow icon={SunMoon} tint="#5e5ce6" label="Tema" accessory={<ThemeToggle />} />
+          <ListRow icon={SunMoon} tint="#655adb" label="Tema" accessory={<ThemeToggle />} />
+          <AppearanceRows />
           <RowSelect
             icon={CalendarDays}
-            tint="#ff453a"
+            tint="#ea3d38"
             label="La semana empieza"
             value={String(settings.weekStartsOn)}
             onChange={(v) => update({ weekStartsOn: Number(v) as 0 | 1 })}
@@ -270,7 +272,7 @@ export function SettingsView({ section }: { section?: string | null }) {
         >
           <RowNumber
             icon={Award}
-            tint="#30b158"
+            tint="#39b457"
             label="Nota máxima"
             min={1}
             max={100}
@@ -289,7 +291,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <RowNumber
             icon={Check}
-            tint="#30b158"
+            tint="#39b457"
             label="Aprobado desde"
             min={0}
             max={settings.gradeScale.max}
@@ -299,7 +301,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <RowSelect
             icon={Hash}
-            tint="#64d2ff"
+            tint="#11a7d7"
             label="Decimales"
             value={String(settings.gradeScale.decimals)}
             onChange={(v) =>
@@ -313,7 +315,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <RowSelect
             icon={Sigma}
-            tint="#0a84ff"
+            tint="#217bf4"
             label="Media global"
             value={settings.averageMode}
             onChange={(averageMode) => update({ averageMode: averageMode as AverageMode })}
@@ -330,7 +332,7 @@ export function SettingsView({ section }: { section?: string | null }) {
         >
           <RowSwitch
             icon={TriangleAlert}
-            tint="#ff9f0a"
+            tint="#f67a0b"
             label="Mostrar avisos"
             checked={settings.alertsEnabled}
             onChange={(alertsEnabled) => update({ alertsEnabled })}
@@ -338,7 +340,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           {settings.alertsEnabled && (
             <RowNumber
               icon={CalendarClock}
-              tint="#ff453a"
+              tint="#ea3d38"
               label="Antelación"
               suffix="días antes"
               min={1}
@@ -372,11 +374,11 @@ export function SettingsView({ section }: { section?: string | null }) {
             )
           }
         >
-          <ListRow icon={Database} tint="#8e8e93" label="Contenido" value={counts} />
-          <ListRow icon={Download} tint="#0a84ff" label="Exportar copia" onClick={() => void exportData()} />
+          <ListRow icon={Database} tint="#83868e" label="Contenido" value={counts} />
+          <ListRow icon={Download} tint="#217bf4" label="Exportar copia" onClick={() => void exportData()} />
           <ListRow
             icon={CalendarArrowUp}
-            tint="#ff3b30"
+            tint="#ea3d38"
             label="Exportar al calendario"
             detail={calendarDetail}
             onClick={() => {
@@ -386,7 +388,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <ListRow
             icon={History}
-            tint="#30b158"
+            tint="#39b457"
             label="Copias automáticas"
             detail={lastSnapshot
               ? `Última copia: ${new Date(lastSnapshot).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}`
@@ -395,7 +397,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           />
           <ListRow
             icon={Upload}
-            tint="#0a84ff"
+            tint="#217bf4"
             label="Importar copia"
             onClick={() => fileInput.current?.click()}
           />
@@ -434,20 +436,20 @@ export function SettingsView({ section }: { section?: string | null }) {
         >
           <ListRow
             icon={Globe}
-            tint="#0a84ff"
+            tint="#217bf4"
             label="Ver la presentación de Órbita"
             detail="La web que ve quien llega por primera vez"
             onClick={() => window.location.assign(`${import.meta.env.BASE_URL}?presentacion`)}
           />
           <ListRow
             icon={ShieldCheck}
-            tint="#30b158"
+            tint="#39b457"
             label="Política de privacidad"
             href={`${import.meta.env.BASE_URL}legal/privacidad.html`}
           />
           <ListRow
             icon={FileText}
-            tint="#8e8e93"
+            tint="#83868e"
             label="Condiciones de uso"
             href={`${import.meta.env.BASE_URL}legal/condiciones.html`}
           />

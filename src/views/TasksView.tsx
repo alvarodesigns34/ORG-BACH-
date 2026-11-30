@@ -642,10 +642,10 @@ function groupByDay(tasks: Task[], today: string): TaskGroup[] {
 
 const SMART_LISTS: { value: TaskView; label: string; icon: typeof Inbox; tint: string }[] = [
   { value: 'todas', label: 'Todas', icon: Inbox, tint: '#636366' },
-  { value: 'hoy', label: 'Hoy', icon: CalendarDays, tint: '#007aff' },
-  { value: 'proximas', label: 'Próximas', icon: CalendarClock, tint: '#af52de' },
-  { value: 'atrasadas', label: 'Atrasadas', icon: Clock3, tint: '#ff3b30' },
-  { value: 'completadas', label: 'Hechas', icon: CircleCheck, tint: '#34c759' },
+  { value: 'hoy', label: 'Hoy', icon: CalendarDays, tint: '#217bf4' },
+  { value: 'proximas', label: 'Próximas', icon: CalendarClock, tint: '#a155da' },
+  { value: 'atrasadas', label: 'Atrasadas', icon: Clock3, tint: '#ea3d38' },
+  { value: 'completadas', label: 'Hechas', icon: CircleCheck, tint: '#39b457' },
 ]
 
 /**
