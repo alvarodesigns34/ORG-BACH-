@@ -1,37 +1,38 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type React from 'react'
 import { AnimatePresence, m as motion, useAnimate, useReducedMotion } from 'motion/react'
-import { Droplets, Heart, Sparkles, X } from 'lucide-react'
+import { CircleCheck, Droplet, Droplets, Heart, Plane, Sparkles } from 'lucide-react'
 
 import {
-  PLANT_MINUTES,
+  PLANT_DROPS,
+  SHELF_SIZE,
   SPECIES,
   SPECIES_BY_ID,
+  TASK_DROPS,
+  gardenGrowth,
   growGarden,
-  nextUnlock,
+  shelfName,
+  speciesFor,
   stageOf,
   type Garden,
   type GardenGrowth,
   type Plant,
   type SpeciesId,
 } from '@/domain/garden'
-import { formatFlightTime, focusedMinutes } from '@/domain/flights'
+import { focusedMinutes } from '@/domain/flights'
 import { colorVar } from '@/domain/palette'
 import type { FocusSession, Subject } from '@/domain/types'
+import { useStore } from '@/state/StoreProvider'
 import { haptic, spring } from '@/ui/motion'
-import { IconButton, cx } from '@/ui/primitives'
-import { PlantArt } from './PlantArt'
+import { cx } from '@/ui/primitives'
+import { GoldFlowerArt, PlantArt } from './PlantArt'
 import './garden.css'
 
 // ---------------------------------------------------------------------------
-// Datos
+// Lo que se guarda (solo en este dispositivo): la maceta elegida.
 // ---------------------------------------------------------------------------
 
-/**
- * Lo único que se guarda del jardín, y solo en este dispositivo: qué especies
- * ya se han visto, para marcar las nuevas. Si se borra, no se pierde nada.
- */
-const SEEN_KEY = 'org-bach:jardin'
+const LOCAL_KEY = 'org-bach:jardin'
 
 export type PotStyle = 'arena' | 'blanco' | 'terracota' | 'grafito' | 'salvia'
 
@@ -53,63 +54,73 @@ export function potVars(id: PotStyle): React.CSSProperties {
   } as React.CSSProperties
 }
 
-interface GardenLocal {
-  seen: SpeciesId[] | null
-  pot: PotStyle
-}
-
-function readLocal(): GardenLocal {
+function readPot(): PotStyle {
   try {
-    const raw = window.localStorage.getItem(SEEN_KEY)
-    if (!raw) return { seen: null, pot: 'arena' }
-    const parsed = JSON.parse(raw) as { seen?: unknown; pot?: unknown }
-    const seen = Array.isArray(parsed.seen)
-      ? (parsed.seen.filter((id) => typeof id === 'string' && id in SPECIES_BY_ID) as SpeciesId[])
-      : null
-    const pot = POTS.some((p) => p.id === parsed.pot) ? (parsed.pot as PotStyle) : 'arena'
-    return { seen, pot }
+    const parsed = JSON.parse(window.localStorage.getItem(LOCAL_KEY) ?? '{}') as { pot?: unknown }
+    return POTS.some((p) => p.id === parsed.pot) ? (parsed.pot as PotStyle) : 'arena'
   } catch {
-    return { seen: null, pot: 'arena' }
+    return 'arena'
   }
 }
 
-function writeLocal(patch: Partial<GardenLocal>): void {
+const potListeners = new Set<() => void>()
+
+function writePot(pot: PotStyle): void {
   try {
-    const next = { ...readLocal(), ...patch }
-    window.localStorage.setItem(SEEN_KEY, JSON.stringify(next))
+    const parsed = JSON.parse(window.localStorage.getItem(LOCAL_KEY) ?? '{}') as Record<string, unknown>
+    window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...parsed, pot }))
   } catch {
     // Sin almacenamiento: dura lo que la sesión.
   }
   potListeners.forEach((fn) => fn())
 }
 
-const potListeners = new Set<() => void>()
-
-/** La maceta elegida (de este dispositivo). */
 export function usePot(): [PotStyle, (pot: PotStyle) => void] {
   const pot = useSyncExternalStore(
     (fn) => {
       potListeners.add(fn)
       return () => potListeners.delete(fn)
     },
-    () => readLocal().pot,
+    readPot,
     () => 'arena' as PotStyle,
   )
-  return [pot, (next) => writeLocal({ pot: next })]
+  return [pot, writePot]
 }
 
-/** El jardín de estos vuelos; con un vuelo en el aire, crece en directo. */
-export function useGarden(sessions: FocusSession[], active?: FocusSession, now?: number): Garden {
-  const closed = useMemo(() => growGarden(sessions), [sessions])
+// ---------------------------------------------------------------------------
+// Datos
+// ---------------------------------------------------------------------------
+
+/** El jardín de la app; con un vuelo en el aire, crece en directo. */
+export function useGarden(active?: FocusSession, now?: number): Garden {
+  const { data } = useStore()
   const liveMinutes = active && now ? focusedMinutes(active, now) : 0
   const liveSubject = active?.subjectId
+  const liveId = active?.id
   return useMemo(
     () =>
-      liveMinutes > 0
-        ? growGarden(sessions, { minutes: liveMinutes, subjectId: liveSubject, at: new Date(now ?? 0).toISOString() })
-        : closed,
-    // `now` cambia cada segundo; la planta, solo cuando cambia el minuto.
-    [closed, sessions, liveMinutes, liveSubject],
+      growGarden({
+        sessions: data.sessions,
+        tasks: data.tasks,
+        grades: data.grades,
+        exams: data.exams,
+        live:
+          liveMinutes > 0
+            ? { minutes: liveMinutes, subjectId: liveSubject, at: new Date().toISOString(), sourceId: liveId }
+            : undefined,
+      }),
+    [data.sessions, data.tasks, data.grades, data.exams, liveMinutes, liveSubject, liveId],
+  )
+}
+
+export function useGardenGrowth(sessionId: string | null): GardenGrowth | null {
+  const { data } = useStore()
+  return useMemo(
+    () =>
+      sessionId
+        ? gardenGrowth({ sessions: data.sessions, tasks: data.tasks, grades: data.grades, exams: data.exams }, sessionId)
+        : null,
+    [sessionId, data.sessions, data.tasks, data.grades, data.exams],
   )
 }
 
@@ -123,19 +134,17 @@ function speciesName(id: SpeciesId, lower = false): string {
   return lower ? name.toLowerCase() : name
 }
 
-function minutesLeft(plant: Plant): string {
-  const left = PLANT_MINUTES - plant.minutes
-  return left <= 0 ? 'En flor' : `faltan ${formatFlightTime(left)}`
+function dropsWord(n: number): string {
+  return n === 1 ? '1 gota' : `${n.toLocaleString('es')} gotas`
 }
 
-function hours(minutes: number): { value: string; unit: string } {
-  if (minutes < 60) return { value: String(minutes), unit: 'min' }
-  const h = minutes / 60
-  return { value: h < 10 ? h.toFixed(1).replace('.', ',').replace(',0', '') : String(Math.round(h)), unit: 'h' }
+function dropsLeft(plant: Plant): string {
+  const left = PLANT_DROPS - plant.drops
+  return left <= 0 ? 'En flor' : `faltan ${dropsWord(left)}`
 }
 
 // ---------------------------------------------------------------------------
-// Entrada de Estudio: la planta que crece ahora
+// Entrada desde Estudio
 // ---------------------------------------------------------------------------
 
 export function GardenChip({
@@ -148,92 +157,80 @@ export function GardenChip({
   onOpen: () => void
 }) {
   const plant = garden.current
-  const { stage } = stageOf(plant.minutes)
+  const { stage } = stageOf(plant.drops)
   const [pot] = usePot()
   return (
     <button
-      style={potVars(pot)}
       type="button"
+      style={potVars(pot)}
       onClick={() => {
         haptic()
         onOpen()
       }}
-      aria-label={`Jardín: tu ${speciesName(plant.species, true)}, ${stage.name.toLowerCase()}, ${minutesLeft(plant)} para florecer`}
+      aria-label={`Jardín: tu ${speciesName(plant.species, true)}, ${stage.name.toLowerCase()}, ${dropsLeft(plant)}`}
       className="liquid pressable rounded-[24px] h-[4.25rem] flex items-center gap-3 pl-2.5 pr-4 text-left"
     >
       <span className="relative z-[2] grid place-items-end size-12 rounded-[16px] bg-[var(--glass-tint)] overflow-hidden">
-        <PlantArt species={plant.species} minutes={plant.minutes} color={plantColor(plant, subjects)} size={40} />
+        <PlantArt species={plant.species} drops={plant.drops} color={plantColor(plant, subjects)} size={40} />
       </span>
       <span className="relative z-[2] min-w-0 flex-1">
         <span className="block text-[0.9375rem] font-semibold truncate">Tu {speciesName(plant.species, true)}</span>
         <span className="block text-[0.75rem] font-medium text-ink-3 truncate mt-0.5">
-          {stage.name} · {minutesLeft(plant)}
+          {stage.name} · {dropsLeft(plant)}
         </span>
       </span>
       <span className="relative z-[2] w-14 h-1.5 rounded-full bg-[var(--glass-tint)] overflow-hidden shrink-0">
-        <span className="garden-meter block h-full rounded-full" style={{ width: `${(plant.minutes / PLANT_MINUTES) * 100}%` }} />
+        <span className="garden-meter block h-full rounded-full" style={{ width: `${(plant.drops / PLANT_DROPS) * 100}%` }} />
       </span>
     </button>
   )
 }
 
-// ---------------------------------------------------------------------------
-// En vuelo: la maceta que crece minuto a minuto
-// ---------------------------------------------------------------------------
-
+/** En vuelo: la maceta que crece minuto a minuto. */
 export function FlightPlant({ garden, subjects }: { garden: Garden; subjects: Map<string, Subject> }) {
   const plant = garden.current
-  const pct = Math.round((plant.minutes / PLANT_MINUTES) * 100)
   const [pot] = usePot()
   return (
     <div
       style={potVars(pot)}
       className="flex items-end gap-2"
       role="img"
-      aria-label={`Tu ${speciesName(plant.species, true)} va al ${pct} %`}
+      aria-label={`Tu ${speciesName(plant.species, true)}: ${dropsWord(plant.drops)} de ${PLANT_DROPS}`}
     >
-      <PlantArt species={plant.species} minutes={plant.minutes} color={plantColor(plant, subjects)} size={44} sway />
-      <span className="text-[0.6875rem] font-semibold text-ink-3 tabular-nums pb-0.5">{pct} %</span>
+      <PlantArt species={plant.species} drops={plant.drops} color={plantColor(plant, subjects)} size={44} sway />
+      <span className="text-[0.6875rem] font-semibold text-ink-3 tabular-nums pb-0.5 whitespace-nowrap">
+        {plant.drops}/{PLANT_DROPS}
+        <Droplet className="inline size-3 ml-0.5 -mt-0.5 text-[#0a84ff]" fill="currentColor" strokeWidth={0} />
+      </span>
     </div>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Al aterrizar: cuánto ha crecido
-// ---------------------------------------------------------------------------
-
+/** Al aterrizar: cuánto ha crecido. */
 export function LandedGrowth({ growth, subjects }: { growth: GardenGrowth; subjects: Map<string, Subject> }) {
-  const { plant, before, bloomed, newSpecies } = growth
-  // La planta empieza como estaba y crece delante: un instante después de
-  // aparecer la tarjeta, para que se vea el cambio.
+  const { plant, before, added, bloomed, newSpecies } = growth
   const [shown, setShown] = useState(before)
   useEffect(() => {
-    const t = window.setTimeout(() => setShown(plant.minutes), 1300)
+    const t = window.setTimeout(() => setShown(plant.drops), 1300)
     return () => window.clearTimeout(t)
-  }, [plant.minutes])
-
-  const added = plant.minutes - before
+  }, [plant.drops])
+  const [pot] = usePot()
   const bloom = bloomed.length > 0
   const name = speciesName(plant.species, true)
-  const stage = stageOf(plant.minutes).stage
-  const unlocked = newSpecies.map((id) => SPECIES_BY_ID[id].name)
 
-  const [pot] = usePot()
   return (
     <div style={potVars(pot)} className="mt-4 rounded-[20px] bg-[var(--glass-tint)] pl-2 pr-4 py-2 flex items-center gap-3">
       <span className="shrink-0 -mt-2">
-        <PlantArt species={plant.species} minutes={shown} color={plantColor(plant, subjects)} size={52} />
+        <PlantArt species={plant.species} drops={shown} color={plantColor(plant, subjects)} size={52} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] font-semibold">
-          {bloom ? `¡Tu ${name} ha florecido!` : `Tu ${name} ha crecido`}
+          {bloom ? `¡Tu ${name} ha florecido!` : `+${dropsWord(added)} para tu ${name}`}
         </span>
         <span className="block text-[0.8125rem] text-ink-3 mt-0.5">
-          {bloom
-            ? `Pasa a tu invernadero${bloomed.length > 1 ? ` con ${bloomed.length - 1} más` : ''}.`
-            : `+${formatFlightTime(added)} · ${stage.name.toLowerCase()}, ${minutesLeft(plant)}`}
+          {bloom ? 'Ya está en su estantería.' : `${stageOf(plant.drops).stage.name} · ${dropsLeft(plant)}`}
         </span>
-        {unlocked.length > 0 && (
+        {newSpecies.length > 0 && (
           <motion.span
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -242,7 +239,7 @@ export function LandedGrowth({ growth, subjects }: { growth: GardenGrowth; subje
             style={{ background: 'linear-gradient(180deg, #34c759, #248a3d)' }}
           >
             <Sparkles className="size-3.5" strokeWidth={2.4} />
-            Nueva especie: {unlocked.join(', ')}
+            Nueva especie: {newSpecies.map((id) => SPECIES_BY_ID[id].name).join(', ')}
           </motion.span>
         )}
       </span>
@@ -251,15 +248,11 @@ export function LandedGrowth({ growth, subjects }: { growth: GardenGrowth; subje
 }
 
 // ---------------------------------------------------------------------------
-// El jardín
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
 // La planta con la que se juega: tocarla, regarla, cambiarle la maceta.
-// Solo es juego: no cambia lo que crece ni pide nada a cambio.
+// Es solo juego: el agua de verdad sale de estudiar y de completar tareas.
 // ---------------------------------------------------------------------------
 
-type Bit = { id: number; kind: 'hoja' | 'gota' | 'corazon' | 'brillo'; x: number; y: number; dx: number; delay: number }
+type Bit = { id: number; kind: 'hoja' | 'gota' | 'corazon' | 'brillo'; x: number; y: number; dx: number; rise: number; delay: number }
 
 let bitId = 0
 
@@ -267,20 +260,19 @@ function PlayPlant({
   plant,
   color,
   title,
-  pot,
-  onPot,
+  size,
 }: {
   plant: Plant
   color?: string
   title: string
-  pot: PotStyle
-  onPot: (pot: PotStyle) => void
+  size: number
 }) {
   const reduce = useReducedMotion()
   const [scope, animate] = useAnimate<HTMLButtonElement>()
   const [bits, setBits] = useState<Bit[]>([])
   const [watering, setWatering] = useState(false)
   const [touched, setTouched] = useState(false)
+  const [pot, setPot] = usePot()
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
 
@@ -296,6 +288,7 @@ function PlayPlant({
       x: 50 + (Math.random() - 0.5) * 18,
       y: y + (Math.random() - 0.5) * 10,
       dx: (Math.random() - 0.5) * spread,
+      rise: 90 + Math.random() * 30,
       delay: i * 0.05,
     }))
     setBits((b) => [...b, ...fresh])
@@ -317,7 +310,7 @@ function PlayPlant({
     haptic()
     setTouched(true)
     wiggle()
-    burst(plant.minutes >= 60 ? 'brillo' : 'hoja', 4)
+    burst(plant.drops >= 40 ? 'brillo' : 'hoja', 4)
   }
 
   const water = () => {
@@ -335,7 +328,7 @@ function PlayPlant({
   }
 
   return (
-    <div className="garden-stage relative flex-1 min-h-[230px] rounded-[28px] mt-4 grid place-items-center">
+    <div className="garden-stage relative rounded-[28px] min-h-[300px] grid place-items-center pt-6 pb-16" style={potVars(pot)}>
       <button
         ref={scope}
         type="button"
@@ -344,10 +337,9 @@ function PlayPlant({
         className="relative outline-none"
         style={{ transformOrigin: '50% 90%' }}
       >
-        <PlantArt species={plant.species} minutes={plant.minutes} color={color} size={220} sway />
+        <PlantArt species={plant.species} drops={plant.drops} color={color} size={size} sway />
       </button>
 
-      {/* Regadera. */}
       <AnimatePresence>
         {watering && !reduce && (
           <motion.div
@@ -357,14 +349,13 @@ function PlayPlant({
             animate={{ opacity: 1, x: 0, y: 0, rotate: -32, transition: { type: 'spring', visualDuration: 0.45, bounce: 0.2 } }}
             exit={{ opacity: 0, x: 40, rotate: 0, transition: { duration: 0.3 } }}
             className="absolute pointer-events-none"
-            style={{ left: '55%', top: '17%', transformOrigin: '30% 70%' }}
+            style={{ left: '55%', top: '12%', transformOrigin: '30% 70%' }}
           >
             <WateringCan />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Hojas, gotas y corazones que salen de la planta. */}
       <div aria-hidden className="absolute inset-0 pointer-events-none overflow-hidden rounded-[28px]">
         <AnimatePresence>
           {bits.map((b) => (
@@ -378,7 +369,7 @@ function PlayPlant({
                   ? { opacity: [0, 1, 1, 0], y: 100, x: b.dx * 0.3 - 8, transition: { duration: 0.75, delay: b.delay, ease: 'easeIn' } }
                   : {
                       opacity: [0, 1, 1, 0],
-                      y: -90 - Math.random() * 30,
+                      y: -b.rise,
                       x: b.dx,
                       scale: 1,
                       rotate: b.kind === 'hoja' ? b.dx * 3 : 0,
@@ -414,9 +405,9 @@ function PlayPlant({
           className="glass-btn pressable h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-[0.875rem] font-semibold text-[#0a84ff] disabled:opacity-60"
         >
           <Droplets className="size-[18px]" strokeWidth={2.2} />
-          Regar
+          Mimar
         </button>
-        <div role="radiogroup" aria-label="Maceta" className="glass-btn h-10 rounded-full flex items-center gap-1 px-1.5">
+        <div role="radiogroup" aria-label="Maceta" className="glass-btn h-10 rounded-full flex items-center gap-0.5 px-1">
           {POTS.map((p) => (
             <button
               key={p.id}
@@ -426,14 +417,14 @@ function PlayPlant({
               aria-label={`Maceta ${p.name}`}
               onClick={() => {
                 haptic()
-                onPot(p.id)
+                setPot(p.id)
                 wiggle()
               }}
               className="grid place-items-center size-8 rounded-full"
             >
               <span
                 className={cx(
-                  'block size-[22px] rounded-full transition-[box-shadow] duration-200',
+                  'block size-[20px] rounded-full transition-[box-shadow] duration-200',
                   pot === p.id ? 'shadow-[0_0_0_2px_var(--c-surface),0_0_0_4px_var(--c-accent)]' : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]',
                 )}
                 style={{ background: `linear-gradient(135deg, ${p.a}, ${p.c})` }}
@@ -464,214 +455,309 @@ function WateringCan() {
   )
 }
 
-function Figure({ value, unit, label }: { value: string; unit?: string; label: string }) {
+// ---------------------------------------------------------------------------
+// La pantalla del jardín (iPhone e iPad)
+// ---------------------------------------------------------------------------
+
+const DAY = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
+
+function relative(at: string): string {
+  const d = new Date(at)
+  const today = new Date()
+  const days = Math.round(
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() -
+      new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
+      86_400_000,
+  )
+  if (days === 0) return 'Hoy'
+  if (days === 1) return 'Ayer'
+  return DAY.format(d)
+}
+
+/** Una estantería: 6 huecos con lo que hay, la que crece y los vacíos. */
+function Shelf({
+  garden,
+  shelf,
+  subjects,
+  compact = false,
+  onPick,
+  picked,
+}: {
+  garden: Garden
+  shelf: number
+  subjects: Map<string, Subject>
+  compact?: boolean
+  onPick?: (p: Plant) => void
+  picked?: number | null
+}) {
+  const wide = typeof window !== 'undefined' && window.innerWidth >= 820
+  const size = compact ? (wide ? 48 : 40) : wide ? 72 : 54
+  const slots = Array.from({ length: SHELF_SIZE }, (_, slot) => {
+    const index = shelf * SHELF_SIZE + slot
+    return garden.plants[index] ?? (garden.current.index === index ? garden.current : undefined)
+  })
   return (
-    <div className="rounded-[18px] bg-[var(--glass-tint)] px-3.5 py-3 min-w-0">
-      <p className="numeral text-[1.375rem] truncate">
-        {value}
-        {unit && <span className="text-[0.8125rem] font-semibold text-ink-3 ml-0.5">{unit}</span>}
-      </p>
-      <p className="text-[0.75rem] font-medium text-ink-3 mt-1">{label}</p>
+    <div className="garden-plank relative">
+      <ul className="grid grid-cols-6 items-end">
+        {slots.map((p, slot) => {
+          const growing = p && !p.completedAt
+          const subject = p?.subjectId ? subjects.get(p.subjectId) : undefined
+          return (
+            <li key={slot} className="grid place-items-end justify-center">
+              {p ? (
+                <button
+                  type="button"
+                  disabled={!onPick || growing}
+                  onClick={() => onPick?.(p)}
+                  aria-label={
+                    growing
+                      ? `Creciendo: ${SPECIES_BY_ID[p.species].name}, ${dropsWord(p.drops)} de ${PLANT_DROPS}`
+                      : `${SPECIES_BY_ID[p.species].name}${subject ? `, ${subject.name}` : ''}, ${DAY.format(new Date(p.completedAt!))}`
+                  }
+                  className={cx(
+                    'relative rounded-[14px] px-0.5 pt-1 transition-colors',
+                    onPick && !growing && 'pressable',
+                    picked === p.index && 'bg-[var(--glass-tint)]',
+                  )}
+                >
+                  <PlantArt species={p.species} drops={p.drops} color={plantColor(p, subjects)} size={size} />
+                  {growing && (
+                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 h-4 px-1.5 rounded-full bg-[#0a84ff] text-white text-[0.5625rem] font-bold grid place-items-center tabular-nums">
+                      {Math.round((p.drops / PLANT_DROPS) * 100)}%
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <span aria-hidden className="block opacity-[0.22]">
+                  <PlantArt species={speciesFor(shelf, slot)} drops={0} size={size} silhouette />
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
 
-const MONTH = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' })
-const DAY = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
-
-export function GardenSheet({
-  garden,
-  subjects,
-  onClose,
-}: {
-  garden: Garden
-  subjects: Map<string, Subject>
-  onClose: () => void
-}) {
+export function GardenScreen({ subjects }: { subjects: Map<string, Subject> }) {
+  const garden = useGarden()
   const plant = garden.current
-  const { stage } = stageOf(plant.minutes)
-  const next = nextUnlock(garden)
-  const studied = hours(garden.totalMinutes)
+  const { stage } = stageOf(plant.drops)
+  const shelf = plant.shelf
+  const placed = garden.plants.filter((p) => p.shelf === shelf).length
+  const nextSpecies = SPECIES.find((s) => !garden.unlocked.includes(s.id))
   const [picked, setPicked] = useState<number | null>(null)
-
-  // Especies nuevas desde la última visita. La primera vez, ninguna: todo
-  // lo que ya hay se da por visto.
-  const [fresh] = useState<Set<SpeciesId>>(() => {
-    const { seen } = readLocal()
-    return new Set(seen ? garden.unlocked.filter((id) => !seen.includes(id)) : [])
-  })
-  useEffect(() => writeLocal({ seen: garden.unlocked }), [garden.unlocked])
-  const [pot, setPot] = usePot()
-
-  const months = useMemo(() => {
-    const out: { key: string; label: string; plants: Plant[] }[] = []
-    for (const p of [...garden.plants].reverse()) {
-      const date = new Date(p.completedAt!)
-      const key = `${date.getFullYear()}-${date.getMonth()}`
-      const label = MONTH.format(date)
-      const last = out[out.length - 1]
-      if (last?.key === key) last.plants.push(p)
-      else out.push({ key, label: label[0].toUpperCase() + label.slice(1), plants: [p] })
-    }
-    return out
-  }, [garden.plants])
-
   const pickedPlant = picked !== null ? garden.plants.find((p) => p.index === picked) : undefined
+  const [pot] = usePot()
+  const fullShelves = Array.from({ length: shelf }, (_, i) => shelf - 1 - i)
+  const recent = garden.waterings.slice(0, 6)
+  const coarseWide = typeof window !== 'undefined' && window.innerWidth >= 820
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 16, transition: { duration: 0.18 } }}
-      transition={spring.smooth}
-      role="dialog"
-      aria-label="Jardín"
-      className={cx(
-        'absolute z-30 left-1/2 -translate-x-1/2 w-[min(1060px,calc(100vw-2rem))]',
-        'top-[max(1rem,var(--app-top))] bottom-[max(1rem,env(safe-area-inset-bottom))]',
-      )}
-    >
-      <div className="liquid liquid-thick h-full rounded-[32px] overflow-hidden" style={potVars(pot)}>
-        <div className="relative z-[2] h-full grid min-[820px]:grid-cols-[minmax(0,400px)_minmax(0,1fr)] max-[819px]:overflow-y-auto">
-          {/* La planta de ahora. */}
-          <section className="flex flex-col min-h-0 px-6 pt-6 pb-6 min-[820px]:border-r border-[var(--glass-edge)]">
-            <p className="eyebrow">Jardín · creciendo ahora</p>
-            <h2 className="display text-[2rem] leading-[1.05] mt-0.5 tracking-[-0.018em]">Tu {speciesName(plant.species, true)}</h2>
-            <p className="text-[0.9375rem] text-ink-3 mt-1">
-              {stage.name}
-              {plant.subjectId && subjects.get(plant.subjectId) ? ` · ${subjects.get(plant.subjectId)!.name}` : ''}
-            </p>
+    <div className="grid gap-4 min-[820px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] items-start" style={potVars(pot)}>
+      {/* La planta de ahora. */}
+      <section className="card p-4 sm:p-5 min-[820px]:sticky min-[820px]:top-[5rem]">
+        <div className="px-1">
+          <p className="eyebrow">{shelfName(shelf)} · creciendo ahora</p>
+          <h2 className="display text-[1.75rem] leading-[1.08] mt-0.5 tracking-[-0.018em]">Tu {speciesName(plant.species, true)}</h2>
+          <p className="text-[0.875rem] text-ink-3 mt-0.5">
+            {stage.name}
+            {plant.subjectId && subjects.get(plant.subjectId) ? ` · ${subjects.get(plant.subjectId)!.name}` : ''}
+          </p>
+        </div>
 
-            <PlayPlant
-              plant={plant}
-              color={plantColor(plant, subjects)}
-              title={`${SPECIES_BY_ID[plant.species].name}, ${stage.name.toLowerCase()}`}
-              pot={pot}
-              onPot={setPot}
-            />
+        <div className="mt-3">
+          <PlayPlant
+            plant={plant}
+            color={plantColor(plant, subjects)}
+            title={`${SPECIES_BY_ID[plant.species].name}, ${stage.name.toLowerCase()}`}
+            size={coarseWide ? 200 : 170}
+          />
+        </div>
 
-            <div className="mt-4">
-              <div className="flex items-baseline justify-between text-[0.875rem]">
-                <span className="font-semibold">{formatFlightTime(plant.minutes)} de {formatFlightTime(PLANT_MINUTES)}</span>
-                <span className="text-ink-3">{minutesLeft(plant)} para florecer</span>
-              </div>
-              <div className="mt-2 h-2 rounded-full bg-[var(--glass-tint)] overflow-hidden">
-                <div className="garden-meter h-full rounded-full" style={{ width: `${(plant.minutes / PLANT_MINUTES) * 100}%` }} />
-              </div>
-            </div>
+        <div className="mt-4 px-1">
+          <div className="flex items-baseline justify-between text-[0.875rem]">
+            <span className="font-semibold tabular-nums flex items-center gap-1">
+              <Droplet className="size-3.5 text-[#0a84ff]" fill="currentColor" strokeWidth={0} />
+              {plant.drops} de {PLANT_DROPS} gotas
+            </span>
+            <span className="text-ink-3">{dropsLeft(plant)}</span>
+          </div>
+          <div className="mt-2 h-2 rounded-full bg-fill overflow-hidden">
+            <div className="garden-meter h-full rounded-full" style={{ width: `${(plant.drops / PLANT_DROPS) * 100}%` }} />
+          </div>
+          <ul className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <li className="rounded-[16px] bg-fill px-2 py-2.5">
+              <Plane className="size-4 mx-auto text-ink-2" strokeWidth={2.2} />
+              <p className="text-[0.6875rem] text-ink-3 mt-1 leading-tight">1 min de estudio<br /><b className="text-ink-2">1 gota</b></p>
+            </li>
+            <li className="rounded-[16px] bg-fill px-2 py-2.5">
+              <CircleCheck className="size-4 mx-auto text-ink-2" strokeWidth={2.2} />
+              <p className="text-[0.6875rem] text-ink-3 mt-1 leading-tight">Tarea hecha<br /><b className="text-ink-2">{TASK_DROPS} gotas</b></p>
+            </li>
+            <li className="rounded-[16px] bg-fill px-2 py-2.5">
+              <Sparkles className="size-4 mx-auto text-[#e0a100]" strokeWidth={2.2} />
+              <p className="text-[0.6875rem] text-ink-3 mt-1 leading-tight">Examen de 9+<br /><b className="text-ink-2">flor dorada</b></p>
+            </li>
+          </ul>
+        </div>
+      </section>
 
-            <div className="grid grid-cols-3 gap-2 mt-4">
-              <Figure value={String(garden.plants.length)} label="En flor" />
-              <Figure value={`${garden.unlocked.length}`} unit={`/${SPECIES.length}`} label="Especies" />
-              <Figure value={studied.value} unit={studied.unit} label="Estudiado" />
-            </div>
-          </section>
-
-          {/* Colección e invernadero. */}
-          <section className="min-h-0 min-[820px]:overflow-y-auto no-scrollbar px-6 pt-5 pb-6">
-            <div className="flex items-center justify-between">
-              <p className="eyebrow">Colección</p>
-              <IconButton label="Cerrar jardín" size="sm" onClick={onClose}>
-                <X className="size-5" strokeWidth={2.4} />
-              </IconButton>
-            </div>
-
-            {next && (
-              <p className="text-[0.875rem] text-ink-2 mt-1">
-                Próxima especie: <span className="font-semibold text-ink">{next.species.name}</span> · {next.remaining}
+      <div className="flex flex-col gap-4 min-w-0">
+        {/* La estantería de ahora. */}
+        <section className="card p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <h3 className="text-[1.0625rem] font-semibold tracking-[-0.012em]">{shelfName(shelf)}</h3>
+            <span className="text-[0.8125rem] text-ink-3 tabular-nums">
+              {placed} de {SHELF_SIZE}
+            </span>
+          </div>
+          <div className="mt-3">
+            <Shelf garden={garden} shelf={shelf} subjects={subjects} onPick={(p) => setPicked(picked === p.index ? null : p.index)} picked={picked} />
+          </div>
+          <AnimatePresence initial={false}>
+            {pickedPlant && pickedPlant.shelf === shelf && <PickedLine plant={pickedPlant} subjects={subjects} />}
+          </AnimatePresence>
+          {nextSpecies && (
+            <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-fill px-3 py-2.5">
+              <PlantArt species={nextSpecies.id} drops={PLANT_DROPS} size={30} silhouette />
+              <p className="text-[0.8125rem] text-ink-2 leading-snug">
+                Cuando llenes esta estantería, llegará una especie nueva:{' '}
+                <b className="text-ink">{nextSpecies.name.toLowerCase()}</b>.
               </p>
-            )}
+            </div>
+          )}
+        </section>
 
-            <ul className="grid grid-cols-4 gap-2 mt-3">
-              {SPECIES.map((sp) => {
-                const has = garden.unlocked.includes(sp.id)
+        {/* Vitrina de flores doradas. */}
+        <section className="card p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <h3 className="text-[1.0625rem] font-semibold tracking-[-0.012em]">Vitrina</h3>
+            <span className="text-[0.8125rem] text-ink-3 tabular-nums">{garden.golds.length}</span>
+          </div>
+          {garden.golds.length === 0 ? (
+            <div className="mt-2 flex items-center gap-3 px-1">
+              <span className="opacity-60 shrink-0">
+                <GoldFlowerArt size={44} />
+              </span>
+              <p className="text-[0.8125rem] text-ink-3 leading-snug">
+                Saca un 9 o más en un examen y aquí aparecerá una rosa dorada.
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-2 flex gap-3 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1">
+              {[...garden.golds].reverse().map((g) => {
+                const subject = subjects.get(g.subjectId)
                 return (
-                  <li
-                    key={sp.id}
-                    className="relative rounded-[20px] bg-[var(--glass-tint)] pt-2 pb-2.5 px-2 flex flex-col items-center text-center"
-                  >
-                    {fresh.has(sp.id) && (
-                      <span className="absolute top-2 right-2 h-5 px-2 rounded-full bg-[#34c759] text-white text-[0.625rem] font-bold uppercase tracking-wide grid place-items-center">
-                        Nueva
+                  <li key={g.gradeId} className="shrink-0 w-[92px] text-center">
+                    <GoldFlowerArt size={72} title={`Rosa dorada: ${g.score.toLocaleString('es', { maximumFractionDigits: 1 })} en ${subject?.name ?? g.name}`} />
+                    <p className="text-[0.8125rem] font-semibold mt-1 tabular-nums">{g.score.toLocaleString('es', { maximumFractionDigits: 1 })}</p>
+                    <p className="text-[0.6875rem] text-ink-3 truncate">{subject?.shortName || subject?.name || g.name}</p>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* De dónde vino el agua. */}
+        <section className="card p-4 sm:p-5">
+          <h3 className="text-[1.0625rem] font-semibold tracking-[-0.012em] px-1">Últimas gotas</h3>
+          {recent.length === 0 ? (
+            <p className="text-[0.8125rem] text-ink-3 mt-1.5 px-1">
+              Estudia en Estudio o completa una tarea y verás aquí el agua que recibe tu planta.
+            </p>
+          ) : (
+            <ul className="mt-2 flex flex-col">
+              {recent.map((w) => {
+                const subject = w.subjectId ? subjects.get(w.subjectId) : undefined
+                return (
+                  <li key={`${w.kind}-${w.sourceId}`} className="flex items-center gap-3 py-2 px-1 border-b border-line last:border-0">
+                    <span
+                      className="grid place-items-center size-8 rounded-full shrink-0"
+                      style={{ background: subject ? `color-mix(in srgb, ${colorVar(subject.color)} 16%, transparent)` : 'var(--c-fill)' }}
+                    >
+                      {w.kind === 'estudio' ? (
+                        <Plane className="size-4" style={{ color: subject ? colorVar(subject.color) : undefined }} strokeWidth={2.2} />
+                      ) : (
+                        <CircleCheck className="size-4" style={{ color: subject ? colorVar(subject.color) : undefined }} strokeWidth={2.2} />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[0.875rem] font-medium truncate">
+                        {w.kind === 'estudio' ? `Estudio${subject ? ` · ${subject.name}` : ''}` : w.title}
                       </span>
-                    )}
-                    <PlantArt species={sp.id} minutes={PLANT_MINUTES} size={58} silhouette={!has} />
-                    <span className={cx('text-[0.8125rem] font-semibold mt-1', !has && 'text-ink-3')}>{sp.name}</span>
-                    <span className="text-[0.6875rem] text-ink-3 leading-tight mt-0.5 min-h-[1.75em]">
-                      {has ? 'Desbloqueada' : sp.hint}
+                      <span className="block text-[0.75rem] text-ink-3">{relative(w.at)}</span>
+                    </span>
+                    <span className="text-[0.875rem] font-semibold text-[#0a84ff] tabular-nums flex items-center gap-0.5 shrink-0">
+                      +{w.drops}
+                      <Droplet className="size-3" fill="currentColor" strokeWidth={0} />
                     </span>
                   </li>
                 )
               })}
             </ul>
+          )}
+        </section>
 
-            <div className="flex items-baseline justify-between mt-6">
-              <p className="eyebrow">Invernadero</p>
-              <p className="text-[0.75rem] text-ink-3">Una planta cada {formatFlightTime(PLANT_MINUTES)} de estudio</p>
-            </div>
-
-            {months.length === 0 ? (
-              <div className="mt-3 rounded-[20px] bg-[var(--glass-tint)] px-5 py-6 text-center">
-                <p className="text-[0.9375rem] font-semibold">Aún no ha florecido ninguna</p>
-                <p className="text-[0.8125rem] text-ink-3 mt-1">
-                  Cuando tu {speciesName(plant.species, true)} llegue a {formatFlightTime(PLANT_MINUTES)}, vivirá aquí.
-                </p>
-              </div>
-            ) : (
-              months.map((month) => (
-                <div key={month.key} className="mt-3">
-                  <p className="text-[0.8125rem] font-semibold text-ink-2 mb-1">
-                    {month.label} <span className="text-ink-3 font-medium">· {month.plants.length}</span>
-                  </p>
-                  <ul className="garden-shelf flex flex-wrap gap-x-1 gap-y-2 pb-1">
-                    {month.plants.map((p) => {
-                      const subject = p.subjectId ? subjects.get(p.subjectId) : undefined
-                      const label = `${SPECIES_BY_ID[p.species].name}${subject ? `, ${subject.name}` : ''}, ${DAY.format(new Date(p.completedAt!))}`
-                      return (
-                        <li key={p.index}>
-                          <button
-                            type="button"
-                            aria-label={label}
-                            aria-pressed={picked === p.index}
-                            onClick={() => setPicked(picked === p.index ? null : p.index)}
-                            className={cx(
-                              'pressable rounded-[14px] px-1 pt-1 transition-colors',
-                              picked === p.index && 'bg-[var(--glass-tint)]',
-                            )}
-                          >
-                            <PlantArt species={p.species} minutes={p.minutes} color={plantColor(p, subjects)} size={52} />
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                  <AnimatePresence initial={false}>
-                    {pickedPlant && month.plants.includes(pickedPlant) && (
-                      <motion.p
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={spring.snappy}
-                        className="text-[0.8125rem] text-ink-2 overflow-hidden"
-                      >
-                        <span className="block pt-1.5">
-                          <span className="font-semibold text-ink">{SPECIES_BY_ID[pickedPlant.species].name}</span>
-                          {' · '}
-                          {pickedPlant.subjectId && subjects.get(pickedPlant.subjectId)
-                            ? subjects.get(pickedPlant.subjectId)!.name
-                            : 'Estudio libre'}
-                          {' · floreció el '}
-                          {DAY.format(new Date(pickedPlant.completedAt!))}
-                        </span>
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
+        {/* Estanterías ya llenas y la colección. */}
+        {fullShelves.length > 0 && (
+          <section className="card p-4 sm:p-5">
+            <h3 className="text-[1.0625rem] font-semibold tracking-[-0.012em] px-1">Estanterías llenas</h3>
+            <div className="mt-3 flex flex-col gap-4">
+              {fullShelves.map((s) => (
+                <div key={s}>
+                  <p className="text-[0.8125rem] font-semibold text-ink-2 px-1 mb-1">{shelfName(s)}</p>
+                  <Shelf garden={garden} shelf={s} subjects={subjects} compact />
                 </div>
-              ))
-            )}
+              ))}
+            </div>
           </section>
-        </div>
+        )}
+
+        <section className="card p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <h3 className="text-[1.0625rem] font-semibold tracking-[-0.012em]">Especies</h3>
+            <span className="text-[0.8125rem] text-ink-3 tabular-nums">
+              {garden.unlocked.length} de {SPECIES.length}
+            </span>
+          </div>
+          <ul className="mt-3 grid grid-cols-4 gap-2">
+            {SPECIES.map((sp, i) => {
+              const has = garden.unlocked.includes(sp.id)
+              return (
+                <li key={sp.id} className="rounded-[18px] bg-fill pt-2 pb-2 px-1 flex flex-col items-center text-center">
+                  <PlantArt species={sp.id} drops={PLANT_DROPS} size={44} silhouette={!has} />
+                  <span className={cx('text-[0.75rem] font-semibold mt-1', !has && 'text-ink-3')}>{sp.name}</span>
+                  {!has && <span className="text-[0.625rem] text-ink-3 leading-tight">{shelfName(i - 1)}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       </div>
-    </motion.div>
+    </div>
+  )
+}
+
+function PickedLine({ plant, subjects }: { plant: Plant; subjects: Map<string, Subject> }) {
+  const subject = plant.subjectId ? subjects.get(plant.subjectId) : undefined
+  return (
+    <motion.p
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={spring.snappy}
+      className="text-[0.8125rem] text-ink-2 overflow-hidden px-1"
+    >
+      <span className="block pt-2">
+        <span className="font-semibold text-ink">{SPECIES_BY_ID[plant.species].name}</span>
+        {' · '}
+        {subject?.name ?? 'Sin asignatura'}
+        {' · floreció el '}
+        {DAY.format(new Date(plant.completedAt!))}
+      </span>
+    </motion.p>
   )
 }

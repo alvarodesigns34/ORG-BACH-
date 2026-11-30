@@ -36,6 +36,7 @@ const CommandPalette = lazyView(() =>
 // un momento con la pantalla vieja puesta antes de cambiar.
 const TasksView = lazyView(() => import('@/views/TasksView').then((m) => m.TasksView))
 const StudyView = lazyView(() => import('@/views/StudyView').then((m) => m.default))
+const GardenView = lazyView(() => import('@/views/GardenView').then((m) => m.GardenView))
 const CalendarView = lazyView(() => import('@/views/CalendarView').then((m) => m.CalendarView))
 const SubjectDetailView = lazyView(() => import('@/views/SubjectDetailView').then((m) => m.SubjectDetailView))
 const GradesView = lazyView(() => import('@/views/GradesView').then((m) => m.GradesView))
@@ -49,6 +50,7 @@ function viewFor(route: Route) {
     case 'tareas': return TasksView
     case 'calendario': return CalendarView
     case 'estudio': return StudyView
+    case 'jardin': return GardenView
     case 'asignaturas': return route.params.get('id') ? SubjectDetailView : null
     case 'notas': return GradesView
     case 'examenes': return ExamsView
@@ -292,6 +294,8 @@ function renderRoute(route: Route, subjectCount: number) {
       return <CalendarView />
     case 'estudio':
       return <StudyView />
+    case 'jardin':
+      return <GardenView />
     case 'asignaturas': {
       const id = route.params.get('id')
       return id ? <SubjectDetailView subjectId={id} /> : <SubjectsView />
