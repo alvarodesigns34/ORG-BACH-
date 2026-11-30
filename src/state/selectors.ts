@@ -9,7 +9,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { detectAlerts, type Alert } from '../domain/alerts.ts'
-import { clockOf, examsAwaitingGrade, isExamOver, pendingExams } from '../domain/exams.ts'
+import { clockOf, isExamOver, pendingExams } from '../domain/exams.ts'
 import { goalProgress, type GoalContext, type GoalProgress } from '../domain/goals.ts'
 import { daysUntil, startOfWeek, toDay } from '../domain/dates.ts'
 import { globalAverage, subjectResult, type SubjectResult } from '../domain/grades.ts'
@@ -223,7 +223,7 @@ export function useTaskSummary(): TaskSummary {
  * sin haber pasado su hora o su clase). Antes entraban también los pasados de
  * hasta 14 días sin nota, ordenados delante de los futuros: en el iPhone se
  * pintaban como «Hoy» y quitaban sitio a los de verdad próximos. Los ya
- * hechos sin nota los pregunta «¿Qué tal te fue?» y siguen en Exámenes.
+ * hechos siguen en Exámenes, con o sin nota.
  */
 export function useUpcomingExams(limit?: number): Exam[] {
   const { data, today } = useStore()
@@ -253,23 +253,6 @@ export function usePendingExams(limit?: number): Exam[] {
     // `today` también cuenta: cambia a medianoche aunque el reloj vaya parado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.exams, data.subjects, minute, today, limit])
-}
-
-/** Exámenes ya hechos que siguen sin nota (para preguntar «¿qué tal?»). */
-export function useExamsAwaitingGrade(): Exam[] {
-  const { data, today } = useStore()
-  const minute = useMinuteClock()
-  return useMemo(
-    () =>
-      examsAwaitingGrade(
-        data.exams,
-        data.subjects,
-        new Set(data.grades.map((g) => g.id)),
-        clockOf(new Date(minute * 60_000)),
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.exams, data.subjects, data.grades, minute, today],
-  )
 }
 
 // ---------------------------------------------------------------------------
