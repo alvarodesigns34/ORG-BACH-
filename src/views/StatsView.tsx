@@ -176,7 +176,7 @@ export function StatsView() {
                 value={ranking.length > 0 ? formatGrade(ranking[0].average, scale) : '—'}
                 hint={ranking.length > 0 ? ranking[0].subject.shortName : undefined}
               />
-              <Stat label="Tareas completadas" short="Hechas" value={String(tasks.completed)} />
+              <Stat label="Tareas hechas" short="Hechas" value={String(tasks.completed)} />
               <Stat
                 label="A tiempo"
                 value={tasks.onTimeRate === null ? '—' : `${tasks.onTimeRate} %`}
@@ -359,7 +359,9 @@ function TaskTile({
     >
       <span
         className={cx(
-          'flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.06em] uppercase',
+          // El icono no encoge: con «COMPLETADAS» en una baldosa estrecha se
+          // quedaba en un punto.
+          'flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.06em] uppercase min-w-0 [&>svg]:shrink-0',
           tone === 'ok' && 'text-ok',
           tone === 'danger' && 'text-danger',
           tone === 'neutral' && 'text-ink-3',

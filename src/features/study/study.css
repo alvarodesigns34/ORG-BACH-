@@ -181,6 +181,10 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .fm-origin-pulse { animation: none; transform: scale(0.8); opacity: 0.5; }
+}
+
 /* --- Destinos: cápsulas con el código IATA --- */
 .fm-pin {
   display: inline-flex;

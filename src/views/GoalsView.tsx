@@ -87,7 +87,7 @@ export function GoalsView() {
                           style={{ background: colorVar(subject.color) }}
                         />
                       )}
-                      <span className="text-[0.9375rem] max-sm:text-[1.0625rem] font-semibold text-ink truncate">
+                      <span className="text-[0.9375rem] max-sm:text-[1.0625rem] font-semibold text-ink line-clamp-2 min-w-0 leading-snug">
                         {goal.title}
                       </span>
                     </span>

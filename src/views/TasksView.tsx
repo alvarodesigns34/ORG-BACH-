@@ -236,7 +236,7 @@ export function TasksView() {
               >
                 <CalendarClock className="size-4" />
                 <span className="hidden sm:inline">Mover atrasadas a hoy</span>
-                <span className="sm:hidden">A hoy ({counts.atrasadas})</span>
+                <span className="sm:hidden">Atrasadas a hoy ({counts.atrasadas})</span>
               </Button>
             )}
             {/* En el móvil ya está el «+» de la barra inferior. */}
