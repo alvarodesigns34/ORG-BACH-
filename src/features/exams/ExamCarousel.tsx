@@ -53,8 +53,9 @@ function ExamCountdownCard({
   const date = parseDay(exam.date)
   const tint = subject ? colorVar(subject.color) : 'var(--c-ink-3)'
   const urgent = days >= 0 && days <= 2
-  const big = days <= 0 ? 'Hoy' : days === 1 ? 'Mañana' : String(days)
-  const unit = days > 1 ? 'días' : null
+  // Un examen pasado nunca dice «Hoy»: dice cuánto hace.
+  const big = days < 0 ? `Hace ${-days}` : days === 0 ? 'Hoy' : days === 1 ? 'Mañana' : String(days)
+  const unit = days > 1 || days < -1 ? 'días' : days === -1 ? 'día' : null
 
   return (
     <button

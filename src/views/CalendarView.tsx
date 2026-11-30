@@ -750,7 +750,7 @@ function DayPanel({
                       {item.title}
                     </p>
                     <p className="text-[0.75rem] text-ink-3 mt-0.5 truncate">
-                      {item.done ? 'Hecha' : KIND_STYLE[item.kind].label}
+                      {item.done ? (item.kind === 'examen' ? 'Hecho' : 'Hecha') : KIND_STYLE[item.kind].label}
                       {subject && ` · ${subject.name}`}
                     </p>
                     {exam?.topics && (

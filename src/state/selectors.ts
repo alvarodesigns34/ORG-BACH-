@@ -218,24 +218,25 @@ export function useTaskSummary(): TaskSummary {
 // Exámenes
 // ---------------------------------------------------------------------------
 
-/** Exámenes pendientes de hacer, más los pasados recientes (<= 14 días) sin nota. */
+/**
+ * Próximos exámenes para Inicio: solo los que aún están por hacer (sin nota y
+ * sin haber pasado su hora o su clase). Antes entraban también los pasados de
+ * hasta 14 días sin nota, ordenados delante de los futuros: en el iPhone se
+ * pintaban como «Hoy» y quitaban sitio a los de verdad próximos. Los ya
+ * hechos sin nota los pregunta «¿Qué tal te fue?» y siguen en Exámenes.
+ */
 export function useUpcomingExams(limit?: number): Exam[] {
   const { data, today } = useStore()
   const minute = useMinuteClock()
   return useMemo(() => {
-    const subjectMap = new Map(data.subjects.map((s) => [s.id, s]))
     const gradeIds = new Set(data.grades.map((g) => g.id))
     const clock = clockOf(new Date(minute * 60_000))
-    const list = data.exams
-      .filter((e) => !subjectMap.get(e.subjectId)?.archived)
-      .filter((e) => {
-        const hasGrade = !!(e.gradeEntryId && gradeIds.has(e.gradeEntryId))
-        if (hasGrade) return false
-        if (!isExamOver(e, subjectMap, clock)) return true
-        return daysUntil(e.date, today) >= -14
-      })
-      .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
+    const list = pendingExams(data.exams, data.subjects, clock).filter(
+      (e) => !(e.gradeEntryId && gradeIds.has(e.gradeEntryId)),
+    )
     return limit ? list.slice(0, limit) : list
+    // `today` también cuenta: cambia a medianoche aunque el reloj vaya parado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.exams, data.subjects, data.grades, today, minute, limit])
 }
 
@@ -319,8 +320,11 @@ export interface DayItem {
 
 /** Todo lo que ocurre en cada día, indexado por fecha. */
 export function useCalendarIndex(): Map<DateISO, DayItem[]> {
-  const { data } = useStore()
+  const { data, today } = useStore()
+  const minute = useMinuteClock()
   return useMemo(() => {
+    const subjectMap = new Map(data.subjects.map((s) => [s.id, s]))
+    const clock = clockOf(new Date(minute * 60_000))
     const archived = new Set(data.subjects.filter((s) => s.archived).map((s) => s.id))
     const gradeIds = new Set(data.grades.map((g) => g.id))
     const index = new Map<DateISO, DayItem[]>()
@@ -350,7 +354,10 @@ export function useCalendarIndex(): Map<DateISO, DayItem[]> {
         title: exam.title,
         subjectId: exam.subjectId,
         time: exam.time,
-        done: !!(exam.gradeEntryId && gradeIds.has(exam.gradeEntryId)),
+        // Hecho = con nota o ya pasada su hora/clase según el horario.
+        done:
+          !!(exam.gradeEntryId && gradeIds.has(exam.gradeEntryId)) ||
+          isExamOver({ ...exam, gradeEntryId: undefined }, subjectMap, clock),
       })
     }
     for (const event of data.events) {
@@ -368,7 +375,9 @@ export function useCalendarIndex(): Map<DateISO, DayItem[]> {
       list.sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'))
     }
     return index
-  }, [data.tasks, data.exams, data.events, data.subjects, data.grades])
+    // `today` asegura recálculo al cruzar medianoche.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.tasks, data.exams, data.events, data.subjects, data.grades, minute, today])
 }
 
 // ---------------------------------------------------------------------------

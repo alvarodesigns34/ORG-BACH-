@@ -17,6 +17,7 @@ import { addDays, formatDayMonth } from '../domain/dates.ts'
 import { globalAverage, requiredGrade, round, subjectResult } from '../domain/grades.ts'
 import { activeSession, currentAirport, layoverPoints, layoversTaken, remainingMs } from '../domain/flights.ts'
 import { minutesBetween, studyBeforeExams, studyStreak } from '../domain/study.ts'
+import { clockOf, isExamOver } from '../domain/exams.ts'
 import { newId } from '../domain/id.ts'
 import type {
   AppData,
@@ -1199,6 +1200,8 @@ export function buildContext(data: AppData, today: string, now: Date = new Date(
         weight: e.weight,
         topics: e.topics?.slice(0, 160),
         grade_id: e.gradeEntryId ?? null,
+        // Ya hecho (pasó su hora o su clase según el horario): no es «próximo».
+        done: isExamOver({ ...e, gradeEntryId: undefined }, data.subjects, clockOf(now)),
       })),
     recent_grades: [...data.grades]
       .sort((a, b) => b.date.localeCompare(a.date))
