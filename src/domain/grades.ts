@@ -320,8 +320,8 @@ function termResult(
       sum: 0,
       message:
         crowdedOut === 1
-          ? 'Hay 1 nota sin categoría y las categorías ya reparten el 100 %, así que no cuenta en la media. Asígnale una categoría o deja hueco libre.'
-          : `Hay ${crowdedOut} notas sin categoría y las categorías ya reparten el 100 %, así que no cuentan en la media. Asígnales una categoría o deja hueco libre.`,
+          ? '1 nota sin categoría no cuenta en la media: asígnale una.'
+          : `${crowdedOut} notas sin categoría no cuentan en la media: asígnales una.`,
     })
   }
 

@@ -283,7 +283,9 @@ export function Select({
         className={cx(
           pill
             ? cx(
-                'pressable h-10 rounded-full pl-4 pr-9 text-[0.875rem] max-sm:text-[1rem] whitespace-nowrap',
+                // Ancho tope: un <select> mide lo que su opción más larga
+                // («Lengua Castellana y Literatura» lo dejaba en 676 px).
+                'pressable h-10 max-w-[13.5rem] truncate rounded-full pl-4 pr-9 text-[0.875rem] max-sm:text-[1rem] whitespace-nowrap',
                 'appearance-none cursor-pointer',
                 'focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/20',
                 // Filtro de iOS 26: una cápsula de cristal; aplicado, tintada.

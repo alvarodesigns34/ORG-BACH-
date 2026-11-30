@@ -64,7 +64,7 @@ export function Sidebar({ current, badges }: SidebarProps) {
             }}
             aria-label="Ocultar la barra lateral"
             title="Ocultar la barra lateral"
-            className="pressable grid place-items-center size-10 rounded-full text-ink-2 hover:bg-[var(--glass-tint)] shrink-0"
+            className="pressable hit relative grid place-items-center size-10 rounded-full text-ink-2 hover:bg-[var(--glass-tint)] shrink-0"
           >
             <PanelLeft className="size-[20px]" strokeWidth={2} />
           </button>
@@ -89,7 +89,7 @@ export function Sidebar({ current, badges }: SidebarProps) {
               onClick={() => openAssistant('voice')}
               aria-label="Dictar al asistente"
               title="Dictar"
-              className="pressable liquid-press grid place-items-center size-10 rounded-full text-ink-2 hover:text-accent shrink-0"
+              className="pressable liquid-press hit grid place-items-center size-10 rounded-full text-ink-2 hover:text-accent shrink-0"
             >
               <Mic className="size-[17px]" strokeWidth={2.2} />
             </button>

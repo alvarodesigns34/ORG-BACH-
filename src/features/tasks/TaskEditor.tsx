@@ -249,7 +249,7 @@ export function TaskEditor({ open, onClose, task, defaults }: TaskEditorProps) {
                   aria-pressed={form.dueDate === preset.value}
                   onClick={() => set('dueDate', preset.value)}
                   className={cx(
-                      'pressable px-3 h-8 rounded-full text-[0.8125rem] font-medium transition-colors',
+                      'pressable hit relative px-3.5 h-9 rounded-full text-[0.8125rem] font-medium transition-colors',
                       form.dueDate === preset.value
                         ? 'bg-accent-fill text-white'
                         : 'bg-fill text-ink-2 hover:text-ink',
@@ -262,7 +262,7 @@ export function TaskEditor({ open, onClose, task, defaults }: TaskEditorProps) {
                 <button
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, dueDate: '', dueTime: '' }))}
-                  className="pressable px-3 h-8 rounded-full text-[0.8125rem] text-ink-3 hover:text-ink"
+                  className="pressable hit relative px-3.5 h-9 rounded-full text-[0.8125rem] text-ink-3 hover:text-ink"
                 >
                   Quitar fecha
                 </button>
@@ -361,7 +361,7 @@ export function TaskEditor({ open, onClose, task, defaults }: TaskEditorProps) {
                   aria-pressed={form.estimatedMinutes === String(m)}
                   onClick={() => set('estimatedMinutes', String(m))}
                   className={cx(
-                      'pressable px-3 h-8 rounded-full text-[0.8125rem] font-medium transition-colors',
+                      'pressable hit relative px-3.5 h-9 rounded-full text-[0.8125rem] font-medium transition-colors',
                       form.estimatedMinutes === String(m)
                         ? 'bg-accent-fill text-white'
                         : 'bg-fill text-ink-2 hover:text-ink',
@@ -441,7 +441,7 @@ export function TaskEditor({ open, onClose, task, defaults }: TaskEditorProps) {
                 onClick={addSubtask}
                 disabled={!newSubtask.trim()}
                 aria-label="Añadir subtarea"
-                className="grid place-items-center size-[20px] rounded-full bg-accent-fill text-white disabled:bg-fill disabled:text-ink-3 transition-colors"
+                className="hit relative grid place-items-center size-[24px] rounded-full bg-accent-fill text-white disabled:bg-fill disabled:text-ink-3 transition-colors"
               >
                 <Plus className="size-3.5" strokeWidth={2.6} />
               </button>

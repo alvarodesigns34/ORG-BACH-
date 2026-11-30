@@ -58,6 +58,7 @@ export function Button({
         'disabled:pointer-events-none disabled:opacity-40',
         VARIANTS[variant],
         SIZES[size],
+        size === 'sm' && 'hit relative',
         block && 'w-full',
         className,
       )}
@@ -93,7 +94,7 @@ export function IconButton({
         variant === 'ghost'
           ? 'liquid-press bg-transparent text-ink-2 hover:bg-fill hover:text-ink'
           : VARIANTS[variant],
-        size === 'sm' ? 'size-9' : 'size-11',
+        size === 'sm' ? 'hit relative size-9' : 'size-11',
         className,
       )}
       {...props}

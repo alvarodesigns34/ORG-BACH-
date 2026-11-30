@@ -3,7 +3,7 @@ import { CalendarClock, Download } from 'lucide-react'
 
 import { colorVar, quietVar } from '@/domain/palette'
 import { classesOn } from '@/domain/schedule'
-import { hasTimetableChanges, planTimetable } from '@/domain/timetable'
+import { planTimetable } from '@/domain/timetable'
 import { levelOf } from '@/data/defaults'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
 import { useSubjects } from '@/state/selectors'
@@ -49,13 +49,6 @@ export function WeekSchedule() {
   // (o en el lunes si hoy no hay columna) y se cambia con el selector.
   const [picked, setPicked] = useState(() => String(new Date().getDay()))
   const shown = week.some((d) => String(d.day) === picked) ? picked : String(week[0]?.day ?? 1)
-  // Con el horario ya cargado, el botón solo vuelve a aparecer si falta una
-  // asignatura o alguna conserva el nombre largo.
-  const outdated = useMemo(
-    () => canLoad && hasTimetableChanges(planTimetable(data.subjects)),
-    [data.subjects, canLoad],
-  )
-
   const load = () => {
     const before = data
     const plan = planTimetable(data.subjects)
@@ -78,14 +71,14 @@ export function WeekSchedule() {
           title="Tu horario semanal"
           description={
             canLoad
-              ? 'Carga el de tu centro; luego puedes retocar cada clase.'
+              ? 'Puedes cargar el horario de Bachillerato que trae Órbita y retocar cada clase, o añadir las tuyas desde cada asignatura.'
               : 'Añade las clases de cada asignatura y verás aquí la semana.'
           }
           action={
             canLoad ? (
               <Button variant="primary" size="sm" onClick={load}>
                 <Download className="size-4" />
-                Cargar horario
+                Cargar el de Órbita
               </Button>
             ) : subjects[0] ? (
               <Button
@@ -109,14 +102,6 @@ export function WeekSchedule() {
       <GroupTitle
         title="Horario semanal"
         hint="Lo que toca cada día."
-        action={
-          outdated ? (
-            <Button size="sm" onClick={load}>
-              <Download className="size-3.5" />
-              Actualizar horario
-            </Button>
-          ) : undefined
-        }
       />
       <div className="sm:hidden mb-3">
         <Segmented

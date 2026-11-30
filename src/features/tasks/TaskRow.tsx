@@ -348,7 +348,7 @@ export function TaskRow({ task, subject, onOpen, hideSubject, className, reorder
               aria-haspopup="menu"
               {...aria}
               className={cx(
-                'size-8 grid place-items-center rounded-sm text-ink-3 shrink-0',
+                'hit relative size-8 grid place-items-center rounded-sm text-ink-3 shrink-0',
                 'transition-[background-color,color,opacity] duration-150',
                 'hover:bg-sunken hover:text-ink',
                 // En el iPhone no se pinta: el menú se abre manteniendo
@@ -450,7 +450,7 @@ function ReorderHandle({ title, controls }: { title: string; controls: DragContr
       aria-hidden
       title={`Arrastra para mover «${title}»`}
       className={cx(
-        'reorder-handle size-8 -mr-1 grid place-items-center rounded-sm text-ink-3 shrink-0',
+        'reorder-handle hit relative size-8 -mr-1 grid place-items-center rounded-sm text-ink-3 shrink-0',
         'touch-none cursor-grab active:cursor-grabbing hover:text-ink-2',
       )}
     >

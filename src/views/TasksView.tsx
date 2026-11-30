@@ -273,7 +273,7 @@ export function TasksView() {
                   variant="primary"
                   size="sm"
                   disabled={!parsedQuick?.title.trim()}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 px-3 rounded-full"
+                  className="hit absolute right-1.5 top-1/2 -translate-y-1/2 h-8 px-3 rounded-full"
                 >
                   <CornerDownLeft className="size-3.5" />
                   <span className="hidden sm:inline">Añadir</span>
@@ -371,7 +371,7 @@ export function TasksView() {
                   type="button"
                   aria-label="Borrar búsqueda"
                   onClick={() => setFilters((prev) => ({ ...prev, query: '' }))}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 size-8 grid place-items-center rounded-full text-ink-2 hover:text-ink"
+                  className="hit absolute right-1 top-1/2 -translate-y-1/2 size-8 grid place-items-center rounded-full text-ink-2 hover:text-ink"
                 >
                   <span className="size-5 grid place-items-center rounded-full bg-ink-3/25 text-surface">
                     <X className="size-3" strokeWidth={3} />

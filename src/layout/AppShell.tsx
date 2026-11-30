@@ -35,7 +35,7 @@ interface AppShellProps {
  * el único momento en que hay algo grave que contar sería justo el momento en
  * que nadie lo vería.
  */
-export function StorageBanner() {
+export function StorageBanner({ floating = false }: { floating?: boolean }) {
   const { storageNotice, dismissStorageNotice } = useStore()
   if (!storageNotice) return null
 
@@ -48,14 +48,25 @@ export function StorageBanner() {
       // registros descartados al abrir, no.
       role={isError ? 'alert' : 'status'}
       className={cx(
-        'flex items-start gap-3 px-4 sm:px-6 py-3 border-b',
-        isError ? 'bg-danger-quiet border-danger/25' : 'bg-warn-quiet border-warn/25',
+        'flex items-start gap-3',
+        floating
+          ? // Dentro de la app flota abajo, sobre la barra: arriba quedaba
+            // debajo de los botones de la cabecera y empujaba la pantalla.
+            'storage-float fixed z-[65] bottom-[calc(6.25rem+env(safe-area-inset-bottom))] lg:bottom-6 rounded-[20px] border pl-4 pr-2 py-2.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]'
+          : 'px-4 sm:px-6 py-3 border-b',
+        isError ? 'border-danger/25' : 'border-warn/25',
+        !floating && (isError ? 'bg-danger-quiet' : 'bg-warn-quiet'),
       )}
+      style={
+        floating
+          ? { background: `color-mix(in srgb, var(${isError ? '--c-danger' : '--c-warn'}) 12%, var(--c-surface))` }
+          : undefined
+      }
     >
       <TriangleAlert
-        className={cx('size-4 shrink-0 mt-0.5', isError ? 'text-danger' : 'text-warn')}
+        className={cx('size-4 shrink-0', floating ? 'mt-2' : 'mt-0.5', isError ? 'text-danger' : 'text-warn')}
       />
-      <p className="text-[0.8125rem] text-ink-2 flex-1 min-w-0">{storageNotice.text}</p>
+      <p className={cx('text-[0.8125rem] text-ink-2 flex-1 min-w-0', floating && 'py-1.5')}>{storageNotice.text}</p>
       <IconButton label="Descartar aviso" size="sm" onClick={dismissStorageNotice}>
         <X className="size-4" />
       </IconButton>
@@ -147,7 +158,7 @@ export function AppShell({
       <div inert={immersive}><Sidebar current={current} badges={badges} /></div>
 
       <div className="app-content min-w-0 flex flex-col min-h-dvh">
-        <div inert={immersive}><StorageBanner /></div>
+        <div inert={immersive}><StorageBanner floating /></div>
 
         <main
           id="contenido"

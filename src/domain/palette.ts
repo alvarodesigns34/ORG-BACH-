@@ -41,20 +41,30 @@ export function nextColor(used: SubjectColor[]): SubjectColor {
 
 /**
  * Abreviatura de una asignatura cuando no se ha definido una a mano.
- * 'Matemáticas' → 'MAT', 'Historia del Mundo Contemporáneo' → 'HMC'.
+ * 'Matemáticas' → 'MAT', 'Matemáticas II' → 'MAT II', 'Historia de España'
+ * → 'HIS', 'Historia del Mundo Contemporáneo' → 'HMC'.
+ *
+ * Con dos palabras, las iniciales («HE», «MI») se leían como letras sueltas:
+ * se usa el principio de la primera. El número de curso (II, 2) se conserva.
  */
 export function deriveShortName(name: string): string {
-  const words = name
-    .trim()
-    .split(/\s+/)
+  const all = name.trim().split(/\s+/).filter(Boolean)
+  const last = all[all.length - 1] ?? ''
+  const level = all.length > 1 && /^([IVX]{1,4}|\d{1,2})$/.test(last) ? last : ''
+  const words = (level ? all.slice(0, -1) : all)
     .filter((w) => w.length > 2 || /^[A-ZÁÉÍÓÚÑ]/.test(w))
     .filter((w) => !['de', 'del', 'la', 'el', 'los', 'las', 'y', 'e'].includes(w.toLowerCase()))
 
+  const suffix = level ? ` ${level}` : ''
   if (words.length === 0) return name.slice(0, 3).toUpperCase()
-  if (words.length === 1) return words[0].slice(0, 3).toUpperCase()
-  return words
-    .slice(0, 3)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
+  // «Física y Química» sí se entiende por iniciales (FQ): son dos materias.
+  const pair = words.length === 2 && /\s(y|e)\s/i.test(name)
+  if (words.length <= 2 && !pair) return words[0].slice(0, 3).toUpperCase() + suffix
+  return (
+    words
+      .slice(0, 3)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() + suffix
+  )
 }
