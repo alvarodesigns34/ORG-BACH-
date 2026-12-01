@@ -82,7 +82,7 @@ export function GradesView() {
               <Calculator className="size-4" />
               <span>Calcular</span>
             </Button>
-            <Button onClick={() => setCreating({})}>
+            <Button variant="primary" onClick={() => setCreating({})}>
               <Plus className="size-4" strokeWidth={2.5} />
               <span className="hidden sm:inline">Añadir nota</span>
               <span className="sm:hidden">Nota</span>

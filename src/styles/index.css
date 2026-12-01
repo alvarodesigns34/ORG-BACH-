@@ -166,7 +166,7 @@
   --c-danger-quiet: #3a1513;
   --c-warn: #ffb340;
   --c-warn-quiet: #33240b;
-  --c-ok: #30d158;
+  --c-ok: #63cf82; /* verde sobrio: el #30d158 de iOS en cifras grandes parecía neón */
   --c-ok-quiet: #0f2c17;
   --c-switch-on: #30d158;
 
