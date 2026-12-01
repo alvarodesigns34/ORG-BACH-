@@ -2284,14 +2284,15 @@ button:active > .switch-thumb {
   border-radius: 999px;
   overflow: hidden;
   pointer-events: none;
-  /* En reposo: cápsula tenue, sin borde, como la de iOS 26. */
-  background: rgb(118 118 128 / 0.13);
+  /* En reposo: cápsula tenue, sin borde, como la de iOS 26, con un toque
+     del color principal (cristal con luz, no un gris). */
+  background: color-mix(in srgb, var(--c-accent-fill) 13%, rgb(118 118 128 / 0.08));
   translate: var(--lx) 0;
   scale: var(--sx) 1;
   will-change: translate, scale;
 }
 [data-theme='dark'] .tabbar-lens {
-  background: rgb(255 255 255 / 0.12);
+  background: color-mix(in srgb, var(--c-accent-fill) 18%, rgb(255 255 255 / 0.08));
 }
 .tabbar-lens.is-hidden {
   opacity: 0;

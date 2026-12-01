@@ -53,32 +53,33 @@ interface Palette {
 }
 
 const PALETTE: Record<MapTone, Palette> = {
-  // Tierra gris cálida (no blanca): las hojas blancas se recortan contra ella.
+  // Planeta, no plano gris: océano azul con cuerpo y tierra clara y cálida,
+  // para que los continentes se lean como forma (dic. 2026).
   light: {
-    land: '#e6e3dc',
-    water: '#aec6da',
-    wood: '#d5dccb',
-    ice: '#f5f6f7',
-    border: '#a19c91',
+    land: '#ece6d8',
+    water: '#5487c6',
+    wood: '#dde2cc',
+    ice: '#f7f8fa',
+    border: '#b4aa94',
     label: '#6b6862',
     labelStrong: '#3d3b37',
-    halo: 'rgba(230, 227, 220, 0.9)',
-    haloSoft: 'rgba(230, 227, 220, 0.5)',
-    waterLabel: '#6a87a1',
+    halo: 'rgba(236, 230, 216, 0.9)',
+    haloSoft: 'rgba(236, 230, 216, 0.5)',
+    waterLabel: '#d4e4f6',
   },
-  // Noche con contraste: tierra gris pizarra y mar azul noche bien
-  // distintos (antes los dos eran casi negros y no se distinguía la costa).
+  // Noche azul: mar azul profundo y tierra azul pizarra con costas marcadas
+  // (antes, negro sobre negro: no se leía la forma de los continentes).
   dark: {
-    land: '#2e3036',
-    water: '#0d1b2b',
-    wood: '#30362f',
-    ice: '#3a3c42',
-    border: '#6b6d76',
-    label: '#a3a4ad',
-    labelStrong: '#d2d3da',
-    halo: 'rgba(46, 48, 54, 0.92)',
-    haloSoft: 'rgba(46, 48, 54, 0.55)',
-    waterLabel: '#5f82a3',
+    land: '#2f4263',
+    water: '#08172e',
+    wood: '#2f4658',
+    ice: '#3a4558',
+    border: '#5a77a3',
+    label: '#a7b3c6',
+    labelStrong: '#dbe3ef',
+    halo: 'rgba(47, 66, 99, 0.92)',
+    haloSoft: 'rgba(47, 66, 99, 0.55)',
+    waterLabel: '#6f93bd',
   },
 }
 
@@ -194,6 +195,9 @@ export function buildStyle({ kind, tone, labels, globe }: MapLookOptions): Style
         type: 'symbol',
         source: 'omt',
         'source-layer': 'water_name',
+        // Con el planeta entero a la vista, los nombres de mares ensuciaban:
+        // aparecen al acercarse.
+        minzoom: 3.5,
         filter: ['==', ['geometry-type'], 'Point'],
         layout: {
           visibility,
@@ -288,9 +292,10 @@ export const SPACE_COLOR = '#03050c'
 
 const SKY: Record<MapTone, NonNullable<StyleSpecification['sky']>> = {
   light: {
+    // Atmósfera fina y azul en el limbo (el halo blanquecino parecía sucio).
     'sky-color': '#6fa6e6',
-    'horizon-color': '#dde9f6',
-    'fog-color': '#e6e3dc',
+    'horizon-color': '#9cc6f2',
+    'fog-color': '#b9d5f2',
     'sky-horizon-blend': 0.6,
     'horizon-fog-blend': 0.4,
     'fog-ground-blend': 0.85,
@@ -298,8 +303,8 @@ const SKY: Record<MapTone, NonNullable<StyleSpecification['sky']>> = {
   },
   dark: {
     'sky-color': '#081631',
-    'horizon-color': '#2b4f8c',
-    'fog-color': '#121f33',
+    'horizon-color': '#2f68c4',
+    'fog-color': '#10264a',
     'sky-horizon-blend': 0.55,
     'horizon-fog-blend': 0.35,
     'fog-ground-blend': 0.85,

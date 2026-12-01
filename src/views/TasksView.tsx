@@ -1,5 +1,5 @@
 import { AnimatePresence, m as motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpDown,
   CalendarClock,
@@ -29,7 +29,7 @@ import {
 import { parseQuickTask } from '@/domain/quickCapture'
 import { daysUntil, formatDuration, relativeDay } from '@/domain/dates'
 import { colorVar } from '@/domain/palette'
-import { PRIORITIES, type Priority, type Task } from '@/domain/types'
+import { PRIORITIES, type Priority, type Subject, type Task } from '@/domain/types'
 import { useRoute } from '@/router'
 import { useDispatch, useStore, useToday } from '@/state/StoreProvider'
 import { useSubjectMap, useSubjects } from '@/state/selectors'
@@ -140,10 +140,26 @@ export function TasksView() {
   }, [data.subjects])
 
   const counts = useMemo(() => countByView(data.tasks, today), [data.tasks, today])
-  const visible = useMemo(
-    () => sortTasks(filterTasks(data.tasks, filters, today), sort, subjectNames),
-    [data.tasks, filters, sort, today, subjectNames],
+  // Lo que dejan pasar la vista y los filtros, sin la búsqueda. Buscar no
+  // desmonta filas: oculta las que no coinciden. Montar y desmontar cientos
+  // de filas animadas por tecla congelaba la pantalla (0,6-0,8 s por tecla
+  // con 300 tareas en un iPhone emulado).
+  const listed = useMemo(
+    () => sortTasks(filterTasks(data.tasks, { ...filters, query: '' }, today), sort, subjectNames),
+    [data.tasks, filters.view, filters.subjectId, filters.priority, filters.status, sort, today, subjectNames],
   )
+  const searching = !!filters.query.trim()
+  const visible = useMemo(
+    () => (searching ? filterTasks(listed, filters, today) : listed),
+    [searching, listed, filters, today],
+  )
+  // Con una lista larga, las filas aparecen y se van sin plegarse.
+  const quietList = listed.length > 80
+  // Resultados de búsqueda: una lista aparte, plana y con tope. La lista de
+  // siempre se queda montada (oculta) debajo: así escribir no desmonta ni
+  // vuelve a montar cientos de filas en cada tecla.
+  const [resultCap, setResultCap] = useState(RESULT_CAP)
+  useEffect(() => setResultCap(RESULT_CAP), [filters.query])
 
   const parsedQuick = useMemo(
     () => (quickText.trim() ? parseQuickTask(quickText, data.subjects, today) : null),
@@ -205,17 +221,21 @@ export function TasksView() {
     })
   }
 
+  // Las secciones salen de la lista sin buscar, para que no cambien al
+  // escribir. Buscando, «Mi orden» no se arrastra: con filas ocultas, mover
+  // una tarea entre ellas no tendría sentido.
   const grouped = useMemo(
-    () => (sort === 'manual' ? groupForManual(visible) : groupByDay(visible, today)),
-    [visible, today, sort],
+    () => (sort === 'manual' ? groupForManual(listed) : groupByDay(listed, today)),
+    [listed, today, sort],
   )
+  const onReorder = useCallback((ids: string[]) => dispatch({ type: 'task/reorder', ids }), [dispatch])
   const filtersActive = !!(filters.query || filters.subjectId || filters.priority)
   const totalMinutes = visible.reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0)
 
   return (
     // Una lista de tareas no gana nada con 1200 px de ancho: el titulo
     // quedaria a un lado y la prioridad al otro, con un vacio enorme en medio.
-    <Page className="max-w-[900px]">
+    <Page className="max-w-[760px]">
       <PageHeader
         title="Tareas"
         subtitle={
@@ -464,7 +484,7 @@ export function TasksView() {
         }
       />
 
-      {visible.length === 0 ? (
+      {visible.length === 0 && (
         <Card>
           <EmptyState
             icon={<ListChecks className="size-5" />}
@@ -492,15 +512,73 @@ export function TasksView() {
             }
           />
         </Card>
-      ) : (
-        <div className="flex flex-col gap-6">
+      )}
+      {searching && visible.length > 0 && (
+        <section>
+          <h2 className="flex items-baseline gap-2 mb-2 px-1 text-[1.125rem] font-bold tracking-[-0.012em] text-ink">
+            Resultados
+            <span className="text-[0.875rem] text-ink-3 font-semibold tabular-nums">{visible.length}</span>
+          </h2>
+          <Card flush className="overflow-hidden">
+            <TaskList tasks={visible.slice(0, resultCap)} subjects={subjectMap} onOpen={setEditing} quiet />
+            {visible.length > resultCap && (
+              <button
+                type="button"
+                onClick={() => setResultCap((n) => n + RESULT_CAP)}
+                className="block w-full px-4 py-3 text-left text-[0.9375rem] font-medium text-accent border-t border-hairline active:bg-fill"
+              >
+                Mostrar {Math.min(RESULT_CAP, visible.length - resultCap)} más
+              </button>
+            )}
+          </Card>
+        </section>
+      )}
+
+      {listed.length > 0 && (
+        // Memorizado: escribir en Buscar re-pinta esta vista en cada tecla,
+        // pero las secciones (cientos de filas) no cambian y no se tocan.
+        <div className="flex flex-col gap-6" hidden={searching}>
+          <TaskGroups
+            grouped={grouped}
+            quiet={quietList}
+            subjects={subjectMap}
+            onOpen={setEditing}
+            onReorder={onReorder}
+          />
+        </div>
+      )}
+
+      <TaskEditor open={creating} onClose={() => setCreating(false)} />
+      <TaskEditor open={!!editing} task={editing} onClose={() => setEditing(null)} />
+    </Page>
+  )
+}
+
+
+const TaskGroups = memo(function TaskGroups({
+  grouped,
+  quiet: quietList,
+  subjects: subjectMap,
+  onOpen: setEditing,
+  onReorder,
+}: {
+  grouped: TaskGroup[]
+  quiet: boolean
+  subjects: Map<string, Subject>
+  onOpen: (task: Task) => void
+  onReorder: (ids: string[]) => void
+}) {
+  return (
+    <>
           <AnimatePresence initial={false}>
-          {grouped.map((group) => (
+          {grouped.map((group) => {
+            const shown = group.tasks.length
+            return (
             <motion.section
               key={group.key}
-              initial={{ opacity: 0, height: 0 }}
+              initial={quietList ? false : { opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
+              exit={quietList ? undefined : { opacity: 0, height: 0 }}
               transition={{ ...spring.smooth, bounce: 0 }}
               // Sin esto, la sombra de la tarjeta se recorta mientras se pliega.
               // La lista reordenable no recorta: la fila levantada flota fuera.
@@ -521,7 +599,7 @@ export function TasksView() {
               >
                 {group.label}
                 <span className="text-[0.875rem] text-ink-3 font-semibold tabular-nums">
-                  {group.tasks.length}
+                  {shown}
                 </span>
                 {group.reorderable && group.tasks.length > 1 && (
                   <span className="ml-auto inline-flex items-center gap-1 text-[0.75rem] font-medium tracking-normal text-ink-3">
@@ -537,25 +615,26 @@ export function TasksView() {
                     tasks={group.tasks}
                     subjects={subjectMap}
                     onOpen={setEditing}
-                    onReorder={(ids) => dispatch({ type: 'task/reorder', ids })}
+                    onReorder={onReorder}
                   />
                 </Card>
               ) : (
                 <Card flush className="overflow-hidden">
-                  <TaskList tasks={group.tasks} subjects={subjectMap} onOpen={setEditing} />
+                  <TaskList
+                    tasks={group.tasks}
+                    subjects={subjectMap}
+                    onOpen={setEditing}
+                    quiet={quietList}
+                  />
                 </Card>
               )}
             </motion.section>
-          ))}
+            )
+          })}
           </AnimatePresence>
-        </div>
-      )}
-
-      <TaskEditor open={creating} onClose={() => setCreating(false)} />
-      <TaskEditor open={!!editing} task={editing} onClose={() => setEditing(null)} />
-    </Page>
+    </>
   )
-}
+})
 
 // ---------------------------------------------------------------------------
 // Agrupación
@@ -575,6 +654,9 @@ interface TaskGroup {
  * hacer, y lo hecho aparte, lo último completado primero. Partir lo pendiente
  * por fechas aquí no tendría sentido: el orden lo decide el alumno.
  */
+/** Resultados de búsqueda que se montan de una vez (luego, «Mostrar más»). */
+const RESULT_CAP = 20
+
 function groupForManual(tasks: Task[]): TaskGroup[] {
   const pending = tasks.filter((t) => t.status !== 'completada')
   const done = tasks
@@ -640,12 +722,14 @@ function groupByDay(tasks: Task[], today: string): TaskGroup[] {
   return Object.values(groups).filter((g) => g.tasks.length > 0)
 }
 
+// Un solo color (el principal) para todas; el rojo, solo en «Atrasadas»,
+// donde significa algo. Cinco colores a la vez era un arcoíris sin sentido.
 const SMART_LISTS: { value: TaskView; label: string; icon: typeof Inbox; tint: string }[] = [
-  { value: 'todas', label: 'Todas', icon: Inbox, tint: '#636366' },
-  { value: 'hoy', label: 'Hoy', icon: CalendarDays, tint: '#217bf4' },
-  { value: 'proximas', label: 'Próximas', icon: CalendarClock, tint: '#a155da' },
+  { value: 'todas', label: 'Todas', icon: Inbox, tint: 'var(--c-accent-fill)' },
+  { value: 'hoy', label: 'Hoy', icon: CalendarDays, tint: 'var(--c-accent-fill)' },
+  { value: 'proximas', label: 'Próximas', icon: CalendarClock, tint: 'var(--c-accent-fill)' },
   { value: 'atrasadas', label: 'Atrasadas', icon: Clock3, tint: '#ea3d38' },
-  { value: 'completadas', label: 'Hechas', icon: CircleCheck, tint: '#39b457' },
+  { value: 'completadas', label: 'Hechas', icon: CircleCheck, tint: 'var(--c-accent-fill)' },
 ]
 
 /**

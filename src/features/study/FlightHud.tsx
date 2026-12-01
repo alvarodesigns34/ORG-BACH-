@@ -917,12 +917,12 @@ function FlightTrack({
     <div className="study-flight-track relative z-[2] px-5 pt-4">
       <div className="flex items-center gap-3">
         <span className="font-mono text-[0.8125rem] font-bold tracking-wide text-ink-2">{from}</span>
-        <div className="relative flex-1 h-6" role="progressbar" aria-label="Avance del vuelo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
+        <div className="study-track-rail relative flex-1 h-6" role="progressbar" aria-label="Avance del vuelo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
           <span aria-hidden className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] rounded-full track-dashes" />
           <span
             aria-hidden
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full track-fill"
-            style={{ width: `${p * 100}%` }}
+            className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full track-fill"
+            style={{ transform: `scaleX(${p})` }}
           />
           {layoverMarks.map((at) => (
             <span
@@ -934,8 +934,8 @@ function FlightTrack({
           ))}
           <span
             aria-hidden
-            className={cx('track-plane absolute top-1/2', paused && 'is-paused')}
-            style={{ left: `${p * 100}%` }}
+            className={cx('track-plane absolute left-0 top-1/2', paused && 'is-paused')}
+            style={{ transform: `translateX(${p * 100}cqw)` }}
           >
             <Plane className="size-4 rotate-45" fill="currentColor" strokeWidth={1.5} />
           </span>

@@ -56,7 +56,9 @@ export function GoalsView() {
           />
         </Card>
       ) : (
-        <div className="flex flex-col gap-3.5">
+        // Un solo lenguaje de progreso en iPhone y iPad: el anillo. En iPad,
+        // en rejilla de dos columnas (antes, barras planas a todo el ancho).
+        <div className="grid gap-3.5 sm:grid-cols-2">
           {withProgress.map(({ goal, progress }, i) => {
             const subject = goal.subjectId ? subjects.get(goal.subjectId) : undefined
             const scopeLabel =
@@ -71,14 +73,19 @@ export function GoalsView() {
                 onClick={() => setEditing(goal)}
                 style={{ '--i': i } as React.CSSProperties}
                 className={cx(
-                  'card animate-rise stagger w-full text-left p-5 block',
+                  'card animate-rise stagger w-full text-left p-4 sm:p-5 block',
                   'transition-[background-color,transform] duration-200 active:scale-[0.99] hover:bg-raised',
                   progress.done && 'ring-1 ring-inset ring-ok/35 bg-ok-quiet/60',
                 )}
               >
-                <span className="flex items-start justify-between gap-4 max-sm:items-center max-sm:gap-3.5">
-                  <GoalRing percent={progress.percent} done={progress.done} />
-                  <span className="min-w-0 block max-sm:flex-1">
+                <span className="flex items-center gap-3.5 sm:gap-4">
+                  <GoalRing
+                    percent={progress.percent}
+                    done={progress.done}
+                    label={goal.title}
+                    valueText={progress.label}
+                  />
+                  <span className="min-w-0 block flex-1">
                     <span className="flex items-center gap-2 min-w-0">
                       {subject && (
                         <span
@@ -87,7 +94,7 @@ export function GoalsView() {
                           style={{ background: colorVar(subject.color) }}
                         />
                       )}
-                      <span className="text-[0.9375rem] max-sm:text-[1.0625rem] font-semibold text-ink line-clamp-2 min-w-0 leading-snug">
+                      <span className="text-[1.0625rem] font-semibold text-ink line-clamp-2 min-w-0 leading-snug">
                         {goal.title}
                       </span>
                     </span>
@@ -97,66 +104,13 @@ export function GoalsView() {
                     </span>
                     <span
                       className={cx(
-                        'sm:hidden block text-[0.8125rem] mt-1 tabular-nums',
+                        'block text-[0.8125rem] mt-1 tabular-nums',
                         progress.done ? 'text-ok font-semibold' : progress.measurable ? 'text-ink-2' : 'text-ink-3',
                       )}
                     >
                       {progress.done ? 'Conseguido' : progress.label}
                     </span>
                   </span>
-
-                  {progress.done ? (
-                    <span className="max-sm:hidden inline-flex items-center gap-1 rounded-full bg-ok-quiet px-2.5 py-1 text-[0.75rem] font-semibold text-ok shrink-0">
-                      <Check className="size-3.5" strokeWidth={3} />
-                      Conseguido
-                    </span>
-                  ) : (
-                    <span
-                      className={cx(
-                        'max-sm:hidden text-[0.8125rem] font-semibold tabular-nums shrink-0',
-                        progress.measurable ? 'text-ink' : 'text-ink-3',
-                      )}
-                    >
-                      {progress.headline}
-                    </span>
-                  )}
-                </span>
-
-                {/* Barra con marcas cada 25 %: da una referencia sin cargar de
-                    números una barra que ya lleva su porcentaje al lado. */}
-                <span
-                  className="max-sm:hidden block relative h-2.5 rounded-full bg-sunken overflow-hidden mt-4"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(progress.percent)}
-                  aria-valuetext={progress.label}
-                  aria-label={goal.title}
-                >
-                  <span
-                    className={cx(
-                      'block h-full rounded-full transition-[width] duration-500 ease-out',
-                      progress.done ? 'bg-ok' : 'bg-accent',
-                    )}
-                    style={{ width: `${progress.percent}%` }}
-                  />
-                  {[25, 50, 75].map((mark) => (
-                    <span
-                      key={mark}
-                      aria-hidden
-                      className="absolute top-0 bottom-0 w-px bg-surface/70"
-                      style={{ left: `${mark}%` }}
-                    />
-                  ))}
-                </span>
-
-                <span
-                  className={cx(
-                    'max-sm:hidden block text-[0.8125rem] mt-2 tabular-nums',
-                    progress.measurable ? 'text-ink-2' : 'text-ink-3',
-                  )}
-                >
-                  {progress.label}
                 </span>
               </button>
             )
@@ -171,35 +125,58 @@ export function GoalsView() {
 }
 
 /**
- * En el iPhone cada objetivo lleva un anillo, como los de Actividad: se lee
- * de un vistazo cuánto falta sin ir a buscar la cifra. La barra (iPad) ya
- * hace de lector de pantalla, así que el anillo es solo decorativo.
+ * Cada objetivo lleva un anillo, como los de Actividad: se lee de un vistazo
+ * cuánto falta sin ir a buscar la cifra. A 0 % se ve el punto de salida, para
+ * que se lea como progreso y no como un círculo vacío.
  */
-function GoalRing({ percent, done }: { percent: number; done: boolean }) {
+function GoalRing({
+  percent,
+  done,
+  label,
+  valueText,
+}: {
+  percent: number
+  done: boolean
+  label: string
+  valueText: string
+}) {
   const r = 22
   const c = 2 * Math.PI * r
   const p = Math.max(0, Math.min(100, percent))
   return (
-    <span aria-hidden className="sm:hidden relative grid place-items-center size-14 shrink-0">
-      <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90">
+    <span
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(p)}
+      aria-valuetext={valueText}
+      aria-label={label}
+      className="relative grid place-items-center size-14 sm:size-16 shrink-0"
+    >
+      <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="stroke-sunken" />
-        <circle
-          cx="28"
-          cy="28"
-          r={r}
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - p / 100)}
-          className={done ? 'stroke-ok' : 'stroke-accent'}
-          style={{ opacity: p === 0 ? 0 : 1 }}
-        />
+        {p === 0 ? (
+          <circle cx={28 + r} cy="28" r="3" className={done ? 'fill-ok' : 'fill-accent'} />
+        ) : (
+          <circle
+            cx="28"
+            cy="28"
+            r={r}
+            fill="none"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - p / 100)}
+            className={cx('transition-[stroke-dashoffset] duration-500 ease-out', done ? 'stroke-ok' : 'stroke-accent')}
+          />
+        )}
       </svg>
       {done ? (
-        <Check className="relative size-5 text-ok" strokeWidth={3} />
+        <Check aria-hidden className="relative size-5 text-ok" strokeWidth={3} />
       ) : (
-        <span className="relative text-[0.75rem] font-semibold tabular-nums text-ink">{Math.round(p)}%</span>
+        <span aria-hidden className="relative text-[0.75rem] sm:text-[0.8125rem] font-semibold tabular-nums text-ink">
+          {Math.round(p)}%
+        </span>
       )}
     </span>
   )

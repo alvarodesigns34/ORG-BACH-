@@ -49,11 +49,11 @@ export function BackupNudge() {
         : `Tu última copia es de hace ${nudge.days} días y desde entonces has apuntado ${nudge.since} ${nudge.since === 1 ? 'cosa' : 'cosas'}.`
 
   return (
-    <div role="status" className="card flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 mb-4">
-      <span className="grid place-items-center size-10 rounded-[12px] bg-accent-quiet text-accent shrink-0">
-        <ShieldCheck className="size-5" strokeWidth={2.2} />
+    <div role="status" className="card flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 mt-6">
+      <span className="grid place-items-center size-8 rounded-[10px] bg-accent-quiet text-accent shrink-0">
+        <ShieldCheck className="size-[18px]" strokeWidth={2.2} />
       </span>
-      <p className="flex-1 basis-[16rem] min-w-0 text-[0.875rem] text-ink-2 leading-snug">{text}</p>
+      <p className="flex-1 basis-[14rem] min-w-0 text-[0.8125rem] text-ink-2 leading-snug">{text}</p>
       <div className="flex items-center gap-2 shrink-0">
         <Button
           size="sm"

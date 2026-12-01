@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, m as motion } from 'motion/react'
-import { ChevronLeft, Coffee, Plane, PlaneTakeoff, Search, Shuffle, X } from 'lucide-react'
+import { ChevronLeft, Clock3, Coffee, Plane, PlaneTakeoff, Search, Shuffle, X } from 'lucide-react'
 
 import {
   MAX_MINUTES,
@@ -603,6 +603,7 @@ export function BookingPanel({
   onBack,
   quick,
   onBook,
+  untilClass,
 }: {
   origin: Airport
   minutes: number
@@ -617,6 +618,8 @@ export function BookingPanel({
   /** «Despegar ya» y «Con qué estudiar ahora», sobre la planificación. */
   quick?: ReactNode
   onBook: () => void
+  /** Vuelo que aterriza justo antes de la próxima clase de hoy. */
+  untilClass?: { minutes: number; label: string } | null
 }) {
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
@@ -704,6 +707,25 @@ export function BookingPanel({
               </p>
             </div>
             <div className="flex gap-1.5 px-4 mt-3 overflow-x-auto no-scrollbar">
+              {untilClass && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic()
+                    onMinutes(untilClass.minutes)
+                  }}
+                  aria-label={`${formatFlightTime(untilClass.minutes)}: ${untilClass.label}`}
+                  className={cx(
+                    'pressable shrink-0 h-8 px-3 rounded-full text-[0.8125rem] font-semibold tabular-nums transition-colors inline-flex items-center gap-1',
+                    minutes === untilClass.minutes
+                      ? 'bg-ink text-canvas'
+                      : 'bg-accent-quiet text-accent hover:text-accent-strong',
+                  )}
+                >
+                  <Clock3 className="size-3.5" strokeWidth={2.4} aria-hidden />
+                  {untilClass.label}
+                </button>
+              )}
               {PRESETS.map((p) => (
                 <button
                   key={p}

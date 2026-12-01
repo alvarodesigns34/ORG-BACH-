@@ -333,7 +333,7 @@ function PlayPlant({
   }
 
   return (
-    <div className="garden-stage relative rounded-[28px] min-h-[300px] grid place-items-center pt-6 pb-16" style={potVars(pot)}>
+    <div className="garden-stage relative rounded-[28px] min-h-[300px] grid place-items-center pt-6 pb-16 overflow-hidden" style={potVars(pot)}>
       <button
         ref={scope}
         type="button"
@@ -527,14 +527,15 @@ function Shelf({
                 >
                   <PlantArt species={p.species} drops={p.drops} color={plantColor(p, subjects)} size={size} />
                   {growing && (
-                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 h-4 px-1.5 rounded-full bg-[#0a84ff] text-white text-[0.5625rem] font-bold grid place-items-center tabular-nums">
+                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 h-4 px-1.5 rounded-full bg-[#34a853] text-white text-[0.5625rem] font-bold grid place-items-center tabular-nums">
                       {Math.round((p.drops / PLANT_DROPS) * 100)}%
                     </span>
                   )}
                 </button>
               ) : (
-                <span aria-hidden className="block opacity-[0.22]">
-                  <PlantArt species={speciesFor(shelf, slot)} drops={0} size={size} silhouette />
+                // Hueco libre: una maceta de terracota vacía, no un fantasma blanco.
+                <span aria-hidden className="garden-empty-pot block">
+                  <PlantArt species={speciesFor(shelf, slot)} drops={0} size={size} empty />
                 </span>
               )}
             </li>

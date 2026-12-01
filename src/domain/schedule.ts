@@ -85,3 +85,26 @@ export function formatMinutes(minutes: number): string {
   const rest = total % 60
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
+
+/** Margen antes de la clase: para recoger y llegar. */
+export const CLASS_MARGIN = 5
+
+/**
+ * Vuelo «hasta la próxima clase»: cuánto se puede estudiar ahora para
+ * aterrizar unos minutos antes de que empiece la siguiente clase de hoy.
+ * Redondeado a 5 min hacia abajo. `null` si se está en clase, si no hay más
+ * clases hoy o si el hueco no cabe en un vuelo (`min`–`max` minutos).
+ */
+export function untilNextClass(
+  subjects: Subject[],
+  date: Date,
+  min: number,
+  max: number,
+): { minutes: number; subject: Subject; start: string } | null {
+  const now = date.getHours() * 60 + date.getMinutes()
+  const status = dayStatus(classesOn(subjects, date.getDay()), now)
+  if (status.current || !status.next) return null
+  const minutes = Math.floor((status.next.startsIn - CLASS_MARGIN) / 5) * 5
+  if (minutes < min) return null
+  return { minutes: Math.min(max, minutes), subject: status.next.subject, start: status.next.slot.start }
+}

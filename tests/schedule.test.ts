@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { classesOn, dayStatus, formatMinutes, toMinutes } from '../src/domain/schedule.ts'
+import { classesOn, dayStatus, formatMinutes, toMinutes, untilNextClass } from '../src/domain/schedule.ts'
 import type { ScheduleSlot, Subject } from '../src/domain/types.ts'
 
 function subject(id: string, schedule: ScheduleSlot[], archived = false): Subject {
@@ -121,5 +121,27 @@ describe('formatMinutes', () => {
     assert.equal(formatMinutes(25), '25 min')
     assert.equal(formatMinutes(60), '1 h')
     assert.equal(formatMinutes(70), '1 h 10 min')
+  })
+})
+
+describe('untilNextClass', () => {
+  // Lunes 7-12-2026.
+  const at = (h: number, m: number) => new Date(2026, 11, 7, h, m)
+  const subjects = [subject('mat', [slot('a', 1, '10:00', '11:00'), slot('b', 1, '12:00', '13:00')])]
+
+  it('vuela hasta 5 min antes de la próxima clase, redondeando a 5', () => {
+    const plan = untilNextClass(subjects, at(8, 43), 15, 240)
+    assert.equal(plan?.minutes, 70)
+    assert.equal(plan?.start, '10:00')
+  })
+
+  it('no propone nada en clase, sin más clases o con un hueco corto', () => {
+    assert.equal(untilNextClass(subjects, at(10, 30), 15, 240), null)
+    assert.equal(untilNextClass(subjects, at(13, 30), 15, 240), null)
+    assert.equal(untilNextClass(subjects, at(11, 45), 15, 240), null)
+  })
+
+  it('no pasa del máximo de un vuelo', () => {
+    assert.equal(untilNextClass(subjects, at(2, 0), 15, 240)?.minutes, 240)
   })
 })

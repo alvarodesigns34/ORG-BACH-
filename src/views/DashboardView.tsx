@@ -22,6 +22,7 @@ import {
   Timer,
   TriangleAlert,
   type LucideIcon,
+  PlaneTakeoff,
 } from 'lucide-react'
 
 import {
@@ -31,6 +32,7 @@ import {
   formatLongDate,
   greeting,
   parseDay,
+  relativeDay,
   toDay,
 } from '@/domain/dates'
 import { formatGrade, numeralTone } from '@/domain/grades'
@@ -45,7 +47,7 @@ import {
   type Subject,
   type Task,
 } from '@/domain/types'
-import { hrefFor } from '@/router'
+import { hrefFor, studyHref } from '@/router'
 import { useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
 import {
   useAlerts,
@@ -70,7 +72,7 @@ import { Ring, Sparkline } from '@/ui/charts'
 import { exitFast, haptic, spring } from '@/ui/motion'
 import { Button, CountUp, cx } from '@/ui/primitives'
 import { TINT } from '@/ui/tints'
-import { minutesByDay } from '@/domain/study'
+import { examPlan, minutesByDay, PREP_WINDOW_DAYS } from '@/domain/study'
 import { BackupNudge } from '@/features/backup/Backups'
 import { FlightBanner } from '@/features/study/FlightBanner'
 
@@ -282,9 +284,6 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
       {/* --- Vuelo en curso del modo estudio --- */}
       <FlightBanner />
 
-      {/* --- Recordatorio de copia, solo sin cuenta y de tarde en tarde --- */}
-      <BackupNudge />
-
       {/* --- Tablero --- */}
       <div className="grid grid-cols-2 md:grid-cols-4 grid-flow-dense gap-x-3 gap-y-6 sm:gap-x-4 lg:gap-x-5 lg:gap-y-7">
         <AnimatePresence initial={false} mode="popLayout">
@@ -322,6 +321,10 @@ export function DashboardView({ hasSubjects }: { hasSubjects: boolean }) {
           ))}
         </AnimatePresence>
       </div>
+
+      {/* --- Recordatorio de copia, solo sin cuenta y de tarde en tarde. Al
+          final: no debe empujar «Ahora» y «Para hoy» fuera de la pantalla. --- */}
+      <BackupNudge />
 
       {shown.length === 0 && !editing && (
         <p className="text-center text-[0.9375rem] text-ink-3 py-10">
@@ -423,7 +426,8 @@ function TodaySummary({
           )}
         >
           <span className="flex items-center gap-1.5 min-w-0">
-            <cell.icon aria-hidden className="size-[15px] shrink-0" strokeWidth={2.4} style={{ color: cell.tint }} />
+            {/* Iconos en el color principal: tres colores en una fila era arcoíris. */}
+            <cell.icon aria-hidden className="size-[15px] shrink-0 text-accent" strokeWidth={2.4} />
             <span className="text-[0.8125rem] font-semibold text-ink-2 truncate">{cell.label}</span>
           </span>
           <span className="flex items-baseline gap-1 min-w-0">
@@ -969,6 +973,40 @@ function TodayWidget({
   const pending = summary.today.length
   const total = pending + doneToday
   const rest = pending - TODAY_LIMIT
+  // El repaso que toca hoy para los exámenes cercanos (el mismo plan que se
+  // ve en Exámenes): una fila que despega un vuelo con ese tiempo.
+  const prep = useMemo(() => {
+    const list: { exam: Exam; minutes: number }[] = []
+    for (const exam of data.exams) {
+      if (exam.gradeEntryId || exam.date < today) continue
+      const plan = examPlan(exam, data.sessions, data.exams, today)
+      if (plan.daysLeft > PREP_WINDOW_DAYS || plan.todayLeft <= 0) continue
+      list.push({ exam, minutes: plan.todayLeft })
+    }
+    return list.sort((a, b) => a.exam.date.localeCompare(b.exam.date)).slice(0, 2)
+  }, [data.exams, data.sessions, today])
+  const prepRows = prep.length > 0 && (
+    <ul className="border-t border-hairline">
+      {prep.map(({ exam, minutes }) => {
+        const subject = subjects.get(exam.subjectId)
+        return (
+          <li key={exam.id}>
+            <a
+              href={studyHref({ minutes, examId: exam.id, subjectId: exam.subjectId })}
+              className="flex items-center gap-3 px-4 py-2.5 active:bg-fill"
+            >
+              <PlaneTakeoff aria-hidden className="size-4 shrink-0 text-accent" strokeWidth={2.2} />
+              <span className="min-w-0 flex-1 text-[0.875rem] text-ink-2 truncate">
+                <b className="font-semibold text-ink tabular-nums">{minutes} min</b> para{' '}
+                {subject?.name ?? exam.title}
+                <span className="text-ink-3"> · examen {relativeDay(exam.date, today).toLowerCase()}</span>
+              </span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
 
   return (
     <WidgetCard
@@ -1003,6 +1041,9 @@ function TodayWidget({
             ? 'Todo lo de hoy está hecho. Buen momento para adelantar algo de mañana.'
             : 'Nada vence hoy ni tienes tareas atrasadas.'}
         </Quiet>
+      ) : null}
+      {pending === 0 ? (
+        prepRows
       ) : (
         <>
           <TaskList tasks={summary.today.slice(0, TODAY_LIMIT)} subjects={subjects} onOpen={onOpen} />
@@ -1014,6 +1055,7 @@ function TodayWidget({
               {rest === 1 ? 'Y 1 más' : `Y ${rest} más`}
             </a>
           )}
+          {prepRows}
         </>
       )}
     </WidgetCard>

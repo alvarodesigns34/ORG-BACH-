@@ -8,8 +8,15 @@
   opacity: .32;
 }
 [data-theme='dark'] .plant-art.is-silhouette { opacity: .22; }
+/* La planta grande en capas (tierra, planta, maceta): ver PlantArt. */
+.plant-stack { position: relative; display: block; }
+.plant-stack > svg,
+.plant-stack > .plant-sway { position: absolute; inset: 0; }
+.plant-stack .plant-sway > svg { display: block; }
 .plant-sway {
-  transform-origin: 50px 95px;
+  display: block;
+  /* La base del tallo: (50, 95) en un dibujo de 100 × 130. */
+  transform-origin: 50% 73.08%;
   /* Se mece unas cuantas veces al entrar y se queda quieta: un vaivén
      infinito obliga a redibujar sin parar (batería y fluidez en iPhone). */
   animation: plant-sway 7s ease-in-out 3;
@@ -23,11 +30,18 @@
   .plant-sway { animation: none; }
 }
 
-/* Halo bajo la planta grande: la luz de un invernadero, no una caja. */
+/* La planta grande, en una escena: luz cálida de ventana desde arriba a la
+   izquierda, la sombra de los marcos en diagonal y una repisa de madera clara
+   donde se apoya la maceta. Todo es fondo estático: no cuesta nada al
+   desplazar ni anima nada. */
 .garden-stage {
   background:
+    linear-gradient(180deg, transparent calc(100% - 84px), rgb(214 186 150 / .32) calc(100% - 84px), rgb(196 164 124 / .22) 100%),
+    linear-gradient(180deg, transparent calc(100% - 85px), rgb(255 255 255 / .7) calc(100% - 85px) calc(100% - 83px), transparent calc(100% - 83px)),
+    repeating-linear-gradient(118deg, transparent 0 46px, rgb(255 236 200 / .16) 46px 92px, transparent 92px 140px),
+    radial-gradient(70% 60% at 14% 6%, rgb(255 214 150 / .38), transparent 70%),
     radial-gradient(60% 55% at 50% 62%, rgb(255 255 255 / .55), transparent 70%),
-    radial-gradient(80% 60% at 50% 100%, rgb(52 199 89 / .12), transparent 70%);
+    radial-gradient(80% 60% at 50% 100%, rgb(52 199 89 / .1), transparent 70%);
 }
 .garden-shelf {
   background: linear-gradient(180deg, transparent calc(100% - 7px), rgb(0 0 0 / .06) calc(100% - 7px), rgb(0 0 0 / .02));
@@ -41,9 +55,22 @@
 }
 [data-theme='dark'] .garden-stage {
   background:
-    radial-gradient(55% 50% at 50% 62%, rgb(255 255 255 / .1), transparent 70%),
-    radial-gradient(80% 60% at 50% 100%, rgb(52 199 89 / .14), transparent 70%);
+    linear-gradient(180deg, transparent calc(100% - 84px), rgb(120 92 62 / .28) calc(100% - 84px), rgb(90 66 44 / .2) 100%),
+    linear-gradient(180deg, transparent calc(100% - 85px), rgb(255 255 255 / .1) calc(100% - 85px) calc(100% - 83px), transparent calc(100% - 83px)),
+    repeating-linear-gradient(118deg, transparent 0 46px, rgb(170 190 255 / .05) 46px 92px, transparent 92px 140px),
+    radial-gradient(70% 60% at 14% 6%, rgb(150 180 255 / .16), transparent 70%),
+    radial-gradient(55% 50% at 50% 62%, rgb(255 255 255 / .08), transparent 70%),
+    radial-gradient(80% 60% at 50% 100%, rgb(52 199 89 / .12), transparent 70%);
 }
+/* Hueco libre de la estantería: maceta de terracota vacía. */
+.garden-empty-pot {
+  --plant-pot-a: #ecc0a0;
+  --plant-pot-b: #d9a07a;
+  --plant-pot-c: #c2845e;
+  --plant-rim: #e8b693;
+  opacity: .42;
+}
+[data-theme='dark'] .garden-empty-pot { opacity: .3; }
 .gold-twinkle {
   transform-box: fill-box;
   transform-origin: center;
@@ -58,7 +85,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gold-twinkle { animation: none; opacity: .8; }
 }
-/* Balda de madera clara bajo cada fila de macetas. */
+/* Balda de madera clara bajo cada fila de macetas, con veta suave. */
 .garden-plank { padding-bottom: 10px; }
 .garden-plank::after {
   content: '';
@@ -66,7 +93,9 @@
   left: 0; right: 0; bottom: 0;
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(180deg, #e4c9a6 0%, #caa57c 60%, #b38c63 100%);
+  background:
+    repeating-linear-gradient(90deg, rgb(120 80 40 / 0) 0 23px, rgb(120 80 40 / .09) 23px 25px, rgb(120 80 40 / 0) 25px 61px),
+    linear-gradient(180deg, #e4c9a6 0%, #caa57c 60%, #b38c63 100%);
   box-shadow: 0 6px 14px -6px rgb(90 60 30 / .45), inset 0 1px 0 rgb(255 255 255 / .55);
 }
 [data-theme='dark'] .garden-plank::after {
