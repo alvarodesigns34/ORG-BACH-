@@ -558,6 +558,9 @@ export function GardenScreen({ subjects }: { subjects: Map<string, Subject> }) {
   const [pot] = usePot()
   const fullShelves = Array.from({ length: shelf }, (_, i) => shelf - 1 - i)
   const recent = garden.waterings.slice(0, 6)
+  // Lo regado hoy: el pequeño premio del día, sin rachas ni deudas.
+  const todayKey = new Date().toDateString()
+  const today = garden.waterings.reduce((sum, w) => (new Date(w.at).toDateString() === todayKey ? sum + w.drops : sum), 0)
   const coarseWide = typeof window !== 'undefined' && window.innerWidth >= 820
 
   return (
@@ -588,7 +591,13 @@ export function GardenScreen({ subjects }: { subjects: Map<string, Subject> }) {
               <Droplet className="size-3.5 text-[#0a84ff]" fill="currentColor" strokeWidth={0} />
               {plant.drops} de {PLANT_DROPS} gotas
             </span>
-            <span className="text-ink-3">{dropsLeft(plant)}</span>
+            <span className="text-ink-3">
+              {today > 0 && (
+                <span className="font-semibold text-accent tabular-nums">Hoy +{today}</span>
+              )}
+              {today > 0 && ' · '}
+              {dropsLeft(plant)}
+            </span>
           </div>
           <div className="mt-2 h-2 rounded-full bg-fill overflow-hidden">
             <div className="garden-meter h-full rounded-full" style={{ width: `${(plant.drops / PLANT_DROPS) * 100}%` }} />

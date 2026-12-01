@@ -58,7 +58,10 @@ export function Button({
         'disabled:pointer-events-none disabled:opacity-40',
         VARIANTS[variant],
         SIZES[size],
-        size === 'sm' && 'hit relative',
+        // `.hit` necesita un elemento posicionado; si ya viene `absolute`, no
+        // se pisa con `relative` (en el CSS generado gana `relative` y el
+        // botón se salía de su sitio, p. ej. el ↵ de «Apunta una tarea»).
+        size === 'sm' && cx('hit', !/\b(absolute|fixed|sticky)\b/.test(className ?? '') && 'relative'),
         block && 'w-full',
         className,
       )}
@@ -94,7 +97,7 @@ export function IconButton({
         variant === 'ghost'
           ? 'liquid-press bg-transparent text-ink-2 hover:bg-fill hover:text-ink'
           : VARIANTS[variant],
-        size === 'sm' ? 'hit relative size-9' : 'size-11',
+        size === 'sm' ? cx('hit size-9', !/\b(absolute|fixed|sticky)\b/.test(className ?? '') && 'relative') : 'size-11',
         className,
       )}
       {...props}
