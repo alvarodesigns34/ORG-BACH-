@@ -1102,6 +1102,19 @@ html.is-standalone .ambient {
   transform: translate(-50%, -50%);
   border-radius: inherit;
 }
+/* Lo mismo para una fila de controles pegados (macetas, colores, acciones
+   de la fecha): solo crece en alto, para no pisar al vecino de al lado. */
+.hit-kids > :is(button, a) {
+  position: relative;
+}
+.hit-kids > :is(button, a)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
 @media (hover: hover) and (pointer: fine) {
   .group-link:hover {
     text-decoration: underline;
