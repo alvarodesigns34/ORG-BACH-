@@ -209,13 +209,24 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
 
   // Etiquetas que no se pisan: cada una va a la fila más baja libre.
   const GAP = 10
+  // Como mucho cuatro filas: si varias asignaturas coinciden (misma media),
+  // las que ya no caben se suman a la etiqueta de la última fila («FÍS +2»)
+  // en vez de pintarse unas encima de otras.
+  const MAX_ROWS = 4
   const rowEnds: number[] = []
-  const rows = points.map((p) => {
+  const rowLast: number[] = []
+  const extra: string[][] = points.map(() => [])
+  const rows = points.map((p, i) => {
     const pct = at(p.value)
     let row = rowEnds.findIndex((end) => pct - end >= GAP)
     if (row === -1) row = rowEnds.length
+    if (row >= MAX_ROWS) {
+      extra[rowLast[MAX_ROWS - 1]].push(p.subject.shortName || p.subject.name)
+      return -1
+    }
     rowEnds[row] = pct
-    return Math.min(row, 3)
+    rowLast[row] = i
+    return row
   })
   const pass = at(scale.pass)
   const fmt = (n: number) => String(n).replace('.', ',')
@@ -268,6 +279,7 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
       <div className="grade-ruler px-3 sm:px-4" aria-label={`Asignaturas en la escala de ${lo} a ${hi}`}>
         <div className="relative" style={{ height: `${1.75 + Math.max(0, ...rows) * 1.375}rem` }}>
           {points.map((p, i) => {
+            if (rows[i] < 0) return null
             const pct = at(p.value)
             const edgeAlign =
               pct < 8 ? 'translate-x-0' : pct > 92 ? '-translate-x-full' : '-translate-x-1/2'
@@ -284,10 +296,14 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
                   edgeAlign,
                 )}
                 style={{ left: `${pct}%`, color: colorVar(p.subject.color), ['--row' as string]: rows[i], animationDelay: `${120 + i * 50}ms` }}
-                aria-label={`${p.subject.name}: ${formatGrade(p.value, scale)}`}
+                aria-label={`${[p.subject.name, ...extra[i]].join(', ')}: ${formatGrade(p.value, scale)}`}
+                title={extra[i].length ? [p.subject.shortName || p.subject.name, ...extra[i]].join(' · ') : undefined}
               >
                 <span className="grade-ruler-stem" aria-hidden />
-                {p.subject.shortName || p.subject.name}
+                <span>
+                  {p.subject.shortName || p.subject.name}
+                  {extra[i].length > 0 && <span className="text-ink-3"> +{extra[i].length}</span>}
+                </span>
               </a>
             )
           })}

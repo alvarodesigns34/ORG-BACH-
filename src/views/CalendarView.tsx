@@ -497,6 +497,9 @@ function MonthGrid({
                     key={`${item.kind}-${item.id}`}
                     item={item}
                     subject={subjects.get(item.subjectId ?? '')}
+                    // Con una o dos cosas, el título cabe en dos líneas: se
+                    // lee «Informe de laboratorio» y no «Informe de la…».
+                    roomy={shown.length <= 2 && hidden === 0}
                   />
                 ))}
                 {(hidden > 0 || done > 0) && (
@@ -547,7 +550,7 @@ function dotColor(item: DayItem, subjects: Map<string, Subject>): string {
  * tenue del color de la asignatura, barra a la izquierda y el título entero
  * hasta donde quepa. El examen va más marcado; el evento, sin fondo.
  */
-function ItemChip({ item, subject }: { item: DayItem; subject?: Subject }) {
+function ItemChip({ item, subject, roomy }: { item: DayItem; subject?: Subject; roomy?: boolean }) {
   const color = subject ? colorVar(subject.color) : 'var(--c-ink-3)'
   const exam = item.kind === 'examen'
   const event = item.kind === 'evento'
@@ -555,8 +558,8 @@ function ItemChip({ item, subject }: { item: DayItem; subject?: Subject }) {
   return (
     <span
       className={cx(
-        'relative flex items-center gap-1.5 min-w-0 h-[1.375rem] pl-2 pr-1.5 rounded-[7px] overflow-hidden',
-        'text-[0.75rem] leading-none',
+        'relative flex gap-1.5 min-w-0 pl-2 pr-1.5 rounded-[7px] overflow-hidden text-[0.75rem]',
+        roomy ? 'items-start py-[4px] leading-[1.2]' : 'items-center h-[1.375rem] leading-none',
         !event && 'tag-glass',
         exam ? 'font-semibold' : 'font-medium',
         item.done && 'opacity-50',
@@ -572,11 +575,11 @@ function ItemChip({ item, subject }: { item: DayItem; subject?: Subject }) {
         aria-hidden
         className={cx(
           'shrink-0',
-          event ? 'size-1.5 rounded-[2px]' : 'absolute left-0 inset-y-0 w-[3px]',
+          event ? cx('size-1.5 rounded-[2px]', roomy && 'mt-[4px]') : 'absolute left-0 inset-y-0 w-[3px]',
         )}
         style={{ background: color }}
       />
-      <span className="truncate">
+      <span className={roomy ? 'line-clamp-2 break-words' : 'truncate'}>
         {item.title}
       </span>
     </span>
