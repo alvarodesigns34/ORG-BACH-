@@ -44,7 +44,7 @@ export function SubjectsView() {
             : undefined
         }
         actions={
-          <Button onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus className="size-4" strokeWidth={2.5} />
             Añadir
           </Button>

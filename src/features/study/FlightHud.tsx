@@ -3,6 +3,7 @@ import { AnimatePresence, m as motion } from 'motion/react'
 import {
   Activity,
   AudioLines,
+  Brain,
   AudioWaveform,
   Headphones,
   Info,
@@ -1084,7 +1085,7 @@ export function LandedCard({
 
           <div className="grid grid-cols-3 gap-2 mt-5">
             <Fact value={formatFlightTime(session.focusedMinutes ?? session.plannedMinutes)} label="Estudiado" />
-            <Fact value={`${Math.round(session.distanceKm).toLocaleString('es')} km`} label="Volado" />
+            <Fact value={Math.round(session.distanceKm).toLocaleString('es')} label="km volados" />
             <Fact
               value={subject ? subject.shortName || subject.name : 'Libre'}
               label="Asignatura"
@@ -1093,6 +1094,8 @@ export function LandedCard({
           </div>
 
           {growth}
+
+          <RecallCheck subject={subject} />
 
           {task && (
             <button
@@ -1127,6 +1130,69 @@ export function LandedCard({
         </div>
       </div>
     </motion.div>
+  )
+}
+
+/**
+ * Repaso de un minuto al aterrizar: decir de memoria tres ideas de lo que se
+ * ha estudiado. Recordar sin mirar (práctica de recuperación) es lo que más
+ * fija lo aprendido. Es solo un gesto: no se guarda nada.
+ */
+function RecallCheck({ subject }: { subject?: Subject }) {
+  const [done, setDone] = useState(0)
+  const all = done >= 3
+  const color = subject ? colorVar(subject.color) : 'var(--c-accent)'
+  return (
+    <div className="mt-3 rounded-[18px] bg-[var(--glass-tint)] px-4 py-3">
+      <div className="flex items-center gap-3">
+        <span
+          className="grid place-items-center size-8 rounded-[10px] shrink-0"
+          style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}
+        >
+          <Brain className="size-[18px]" strokeWidth={2.1} />
+        </span>
+        <p className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-tight truncate">
+          {all ? 'Fijado' : 'Repaso rápido'}
+        </p>
+        <div className="flex items-center shrink-0" role="group" aria-label="Ideas recordadas">
+          {[0, 1, 2].map((i) => {
+            const on = i < done
+            return (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={on}
+                aria-label={`Idea ${i + 1}${on ? ', recordada' : ''}`}
+                onClick={() => {
+                  const next = on ? i : i + 1
+                  haptic(next >= 3 && !on ? 'success' : undefined)
+                  setDone(next)
+                }}
+                // 44 pt de zona táctil con un círculo de 28 visible.
+                className="hit grid place-items-center size-9 rounded-full"
+              >
+                <motion.span
+                  animate={on ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.32, ease: 'easeOut' }}
+                  className={cx(
+                    'grid place-items-center size-7 rounded-full border-2 text-[0.75rem] font-bold tabular-nums transition-colors duration-200',
+                    on ? 'border-transparent text-white' : 'border-ink-3/40 text-ink-3',
+                  )}
+                  style={on ? { background: color } : undefined}
+                >
+                  {on ? <Check className="size-3.5" strokeWidth={3.4} /> : i + 1}
+                </motion.span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <p className="text-[0.75rem] text-ink-3 leading-snug mt-1.5 pl-11">
+        {all
+          ? 'Recordar sin mirar es lo que más asienta lo estudiado.'
+          : `Di de memoria 3 ideas${subject ? ` de ${subject.shortName || subject.name}` : ''} y toca un círculo por cada una.`}
+      </p>
+    </div>
   )
 }
 
