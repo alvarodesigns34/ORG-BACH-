@@ -141,7 +141,8 @@ describe('untilNextClass', () => {
     assert.equal(untilNextClass(subjects, at(11, 45), 15, 240), null)
   })
 
-  it('no pasa del máximo de un vuelo', () => {
-    assert.equal(untilNextClass(subjects, at(2, 0), 15, 240)?.minutes, 240)
+  it('no propone nada si la clase queda más lejos que el vuelo más largo', () => {
+    assert.equal(untilNextClass(subjects, at(2, 0), 15, 240), null)
+    assert.equal(untilNextClass(subjects, at(5, 55), 15, 240)?.minutes, 240)
   })
 })

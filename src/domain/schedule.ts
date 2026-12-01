@@ -105,6 +105,8 @@ export function untilNextClass(
   const status = dayStatus(classesOn(subjects, date.getDay()), now)
   if (status.current || !status.next) return null
   const minutes = Math.floor((status.next.startsIn - CLASS_MARGIN) / 5) * 5
-  if (minutes < min) return null
-  return { minutes: Math.min(max, minutes), subject: status.next.subject, start: status.next.slot.start }
+  // Fuera de [min, max] no se propone: un vuelo de 4 h que aterriza a las
+  // 8:15 para una clase a las 9:25 (de madrugada) no es «hasta la clase».
+  if (minutes < min || minutes > max) return null
+  return { minutes, subject: status.next.subject, start: status.next.slot.start }
 }

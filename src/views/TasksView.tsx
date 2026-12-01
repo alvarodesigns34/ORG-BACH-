@@ -1,5 +1,5 @@
 import { AnimatePresence, m as motion } from 'motion/react'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpDown,
   CalendarClock,
@@ -148,10 +148,18 @@ export function TasksView() {
     () => sortTasks(filterTasks(data.tasks, { ...filters, query: '' }, today), sort, subjectNames),
     [data.tasks, filters.view, filters.subjectId, filters.priority, filters.status, sort, today, subjectNames],
   )
-  const searching = !!filters.query.trim()
+  // El campo pinta la tecla al instante; los resultados llegan en un render
+  // diferido e interrumpible (React lo trocea y cede el hilo entre filas),
+  // así que escribir deprisa no encadena bloqueos.
+  const query = useDeferredValue(filters.query)
+  const searching = !!query.trim()
   const visible = useMemo(
-    () => (searching ? filterTasks(listed, filters, today) : listed),
-    [searching, listed, filters, today],
+    // `listed` ya aplica vista y filtros (y cambia con ellos); aquí solo
+    // falta el texto. Sin `filters` en las dependencias: la tecla urgente no
+    // crea una lista nueva ni re-pinta los resultados.
+    () => (searching ? filterTasks(listed, { ...filters, query }, today) : listed),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searching, listed, query, today],
   )
   // Con una lista larga, las filas aparecen y se van sin plegarse.
   const quietList = listed.length > 80
@@ -159,7 +167,7 @@ export function TasksView() {
   // siempre se queda montada (oculta) debajo: así escribir no desmonta ni
   // vuelve a montar cientos de filas en cada tecla.
   const [resultCap, setResultCap] = useState(RESULT_CAP)
-  useEffect(() => setResultCap(RESULT_CAP), [filters.query])
+  useEffect(() => setResultCap(RESULT_CAP), [query])
 
   const parsedQuick = useMemo(
     () => (quickText.trim() ? parseQuickTask(quickText, data.subjects, today) : null),
@@ -655,7 +663,7 @@ interface TaskGroup {
  * por fechas aquí no tendría sentido: el orden lo decide el alumno.
  */
 /** Resultados de búsqueda que se montan de una vez (luego, «Mostrar más»). */
-const RESULT_CAP = 20
+const RESULT_CAP = 12
 
 function groupForManual(tasks: Task[]): TaskGroup[] {
   const pending = tasks.filter((t) => t.status !== 'completada')
