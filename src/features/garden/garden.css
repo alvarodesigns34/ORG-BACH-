@@ -101,3 +101,10 @@
 [data-theme='dark'] .garden-plank::after {
   background: linear-gradient(180deg, #8a6a4c 0%, #6c4f36 60%, #573e2a 100%);
 }
+/* En oscuro, el cristal claro de los botones sobre la escena (luz de
+   ventana) quedaba gris medio y el azul de «Mimar» apenas se leía. */
+[data-theme='dark'] .garden-stage .glass-btn {
+  --glass-btn-top: rgb(22 24 30 / 0.78);
+  --glass-btn-bottom: rgb(12 14 18 / 0.66);
+  --glass-btn-light: rgb(255 255 255 / 0.08);
+}
