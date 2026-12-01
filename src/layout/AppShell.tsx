@@ -264,7 +264,7 @@ export function PageHeader({
           {/* En el iPhone, las acciones de la portada suben a la fila de la
               fecha: en su propia línea empujaban lo urgente hacia abajo. */}
           {large && actions && (
-            <div className="sm:hidden flex items-center gap-2 shrink-0 -my-1 [&_button]:h-8 [&_button]:px-3.5 [&_button]:text-[0.8125rem]">
+            <div className="hit-kids sm:hidden flex items-center gap-2 shrink-0 -my-1 [&_button]:h-8 [&_button]:px-3.5 [&_button]:text-[0.8125rem]">
               {actions}
             </div>
           )}

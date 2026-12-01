@@ -34,7 +34,7 @@ export function AppearanceRows() {
         <div
           role="radiogroup"
           aria-label="Color principal"
-          className="flex flex-wrap justify-between gap-y-3 px-4 pb-4 pt-1 sm:justify-start sm:gap-x-3.5 sm:pl-[3.625rem]"
+          className="hit-kids flex flex-wrap justify-between gap-y-3 px-4 pb-4 pt-1 sm:justify-start sm:gap-x-3.5 sm:pl-[3.625rem]"
         >
           {ACCENTS.map((accent) => {
             const on = accent.id === look.accent
