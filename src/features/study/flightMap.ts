@@ -102,7 +102,8 @@ const NIGHT_SIZE = 256
 function nightInkFor(look: MapLookOptions): NightInk {
   if (look.tone === 'dark') return { r: 0, g: 2, b: 10, alpha: 0.62 }
   // 0,42 (antes 0,58): de día, la noche tapaba media Europa en gris pizarra.
-  return { r: 10, g: 18, b: 42, alpha: 0.42 }
+  // Noche azulada (no gris) sobre la tierra clara y el mar azul.
+  return { r: 14, g: 30, b: 78, alpha: 0.42 }
 }
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }

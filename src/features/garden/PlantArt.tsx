@@ -157,7 +157,12 @@ function Ring({
   return (
     <g transform={`translate(${cx} ${cy}) scale(1 ${tilt})`}>
       {Array.from({ length: n }, (_, i) => (
-        <g key={i} transform={`rotate(${(360 / n) * i + rotate}) translate(0 ${-off})`}>
+        // Cada pétalo, un pelo girado y de largo distinto (±4°, ±6 %): la
+        // simetría perfecta delata el dibujo.
+        <g
+          key={i}
+          transform={`rotate(${(360 / n) * i + rotate + (((i * 37) % 9) - 4)}) translate(0 ${-off}) scale(${1 + (((i * 53) % 7) - 3) * 0.02})`}
+        >
           <path d={d} fill={fill} />
           {crease && <path d={`M0 -1 L0 ${-len * 0.8}`} stroke="#fff" strokeOpacity={0.35} strokeWidth={0.35} strokeLinecap="round" />}
         </g>
@@ -608,6 +613,7 @@ export function PlantArt({
   sway = false,
   silhouette = false,
   pot = true,
+  empty = false,
   className,
   title,
 }: {
@@ -622,6 +628,8 @@ export function PlantArt({
   /** Especie aún bloqueada: solo la forma, en gris. */
   silhouette?: boolean
   pot?: boolean
+  /** Hueco de la estantería: solo la maceta, sin brote. */
+  empty?: boolean
   className?: string
   title?: string
 }) {
@@ -632,54 +640,95 @@ export function PlantArt({
   const Art = ART[species]
   const seed = g < 0.1
 
+  const svgProps = {
+    viewBox: '0 0 100 130',
+    width: size,
+    height: size * 1.3,
+  }
+  const back = pot && (
+    <>
+      <ellipse cx={50} cy={126.5} rx={24} ry={2.6} fill="#000" opacity={0.14} />
+      <ellipse cx={50} cy={96} rx={27} ry={3.4} fill={`url(#${uid}-soil)`} />
+      {[[40, 95.4], [56, 96.6], [47, 97], [62, 95.6], [35, 96.4]].map(([x, y]) => (
+        <circle key={`${x}`} cx={x} cy={y} r={0.5} fill="#2a1a0e" opacity={0.6} />
+      ))}
+    </>
+  )
+  const sprout = (
+    // Semilla y primer brote, hasta que aparece la especie. Desde la gota 0
+    // ya asoma un tallito con dos hojas y una gota de rocío: una maceta sola
+    // parecía un error, no una semilla.
+    <Grow s={seed ? 1 : 0} x={50} y={95}>
+      <ellipse cx={50} cy={94} rx={2.8} ry={1.9} fill="#a0703f" />
+      <ellipse cx={49.3} cy={93.4} rx={1} ry={0.6} fill="#fff" opacity={0.3} />
+      <Grow s={0.62 + 0.38 * ramp(g, 0, 0.1)} x={50} y={93}>
+        <path d="M50 93.5 C50 91 50.5 89 50 86.5" stroke="#4ea85a" strokeWidth={1.5} fill="none" strokeLinecap="round" />
+        <Leaf x={50} y={87} a={-58} len={6.5} w={3.2} ink={ink} veins={false} />
+        <Leaf x={50} y={87} a={58} len={6.5} w={3.2} ink={ink} tone="leafD" veins={false} />
+        <ellipse cx={54.6} cy={83.6} rx={0.95} ry={1.15} fill="#bfe8ff" opacity={0.9} />
+        <circle cx={54.3} cy={83.2} r={0.35} fill="#fff" />
+      </Grow>
+    </Grow>
+  )
+  const front = pot && (
+    <>
+      <path d="M26.5 101 L73.5 101 L69.5 123.5 Q69 126 66.5 126 L33.5 126 Q31 126 30.5 123.5Z" fill={`url(#${uid}-pot)`} />
+      <path d="M27.4 106 L72.6 106 L72.2 108.4 L27.8 108.4Z" fill={flower} opacity={0.8} />
+      <path d="M33 104 L35 124" stroke="#fff" strokeOpacity={0.35} strokeWidth={2} strokeLinecap="round" />
+      <rect x={21} y={95.5} width={58} height={7.5} rx={3.2} fill="var(--plant-rim, #efe4d6)" />
+      <rect x={21} y={95.5} width={58} height={2} rx={1} fill="#fff" opacity={0.55} />
+      <rect x={21} y={101.4} width={58} height={1.6} rx={0.8} fill="#000" opacity={0.08} />
+    </>
+  )
+  const a11y = {
+    role: title ? 'img' : undefined,
+    'aria-hidden': title ? undefined : true,
+    'aria-label': title,
+  } as const
+
+  // La planta que se mece va en su propia capa HTML, entre la tierra y la
+  // maceta: así el vaivén es un `transform` que compone la GPU. Animado
+  // dentro del SVG obligaba a recalcular el dibujo en cada fotograma (~40
+  // layouts por segundo en el vuelo, medido): el doble de CPU en reposo.
+  if (sway && !seed && !empty) {
+    return (
+      <span
+        {...a11y}
+        className={['plant-stack', className].filter(Boolean).join(' ')}
+        style={{ width: size, height: size * 1.3 }}
+      >
+        <svg {...svgProps} className="plant-art" aria-hidden>
+          <Defs uid={uid} color={flower} />
+          {back}
+        </svg>
+        <span className="plant-sway" aria-hidden>
+          <svg {...svgProps} className="plant-art">
+            <Art g={g} ink={ink} />
+          </svg>
+        </span>
+        <svg {...svgProps} className="plant-art" aria-hidden>
+          {front}
+        </svg>
+      </span>
+    )
+  }
+
   return (
     <svg
-      viewBox="0 0 100 130"
-      width={size}
-      height={size * 1.3}
+      {...svgProps}
       className={['plant-art', silhouette && 'is-silhouette', className].filter(Boolean).join(' ')}
-      role={title ? 'img' : undefined}
-      aria-hidden={title ? undefined : true}
-      aria-label={title}
+      {...a11y}
     >
       <Defs uid={uid} color={flower} />
-
-      {pot && (
-        <>
-          <ellipse cx={50} cy={126.5} rx={24} ry={2.6} fill="#000" opacity={0.14} />
-          <ellipse cx={50} cy={96} rx={27} ry={3.4} fill={`url(#${uid}-soil)`} />
-          {[[40, 95.4], [56, 96.6], [47, 97], [62, 95.6], [35, 96.4]].map(([x, y]) => (
-            <circle key={`${x}`} cx={x} cy={y} r={0.5} fill="#2a1a0e" opacity={0.6} />
-          ))}
-        </>
-      )}
-
+      {back}
       {/* La planta, detrás del borde de la maceta. */}
-      <g className={sway && !seed ? 'plant-sway' : undefined}>
-        <Art g={g} ink={ink} />
-      </g>
-
-      {/* Semilla y primer brote, hasta que aparece la especie. */}
-      <Grow s={seed ? 1 : 0} x={50} y={95}>
-        <ellipse cx={50} cy={94} rx={2.8} ry={1.9} fill="#a0703f" />
-        <ellipse cx={49.3} cy={93.4} rx={1} ry={0.6} fill="#fff" opacity={0.3} />
-        <Grow s={ramp(g, 0.02, 0.1)} x={50} y={93}>
-          <path d="M50 93.5 C50 91 50.5 89 50 86.5" stroke="#4ea85a" strokeWidth={1.5} fill="none" strokeLinecap="round" />
-          <Leaf x={50} y={87} a={-58} len={6.5} w={3.2} ink={ink} veins={false} />
-          <Leaf x={50} y={87} a={58} len={6.5} w={3.2} ink={ink} tone="leafD" veins={false} />
-        </Grow>
-      </Grow>
-
-      {pot && (
+      {!empty && (
         <>
-          <path d="M26.5 101 L73.5 101 L69.5 123.5 Q69 126 66.5 126 L33.5 126 Q31 126 30.5 123.5Z" fill={`url(#${uid}-pot)`} />
-          <path d="M27.4 106 L72.6 106 L72.2 108.4 L27.8 108.4Z" fill={flower} opacity={0.8} />
-          <path d="M33 104 L35 124" stroke="#fff" strokeOpacity={0.35} strokeWidth={2} strokeLinecap="round" />
-          <rect x={21} y={95.5} width={58} height={7.5} rx={3.2} fill="var(--plant-rim, #efe4d6)" />
-          <rect x={21} y={95.5} width={58} height={2} rx={1} fill="#fff" opacity={0.55} />
-          <rect x={21} y={101.4} width={58} height={1.6} rx={0.8} fill="#000" opacity={0.08} />
+          <Art g={g} ink={ink} />
+          {sprout}
         </>
       )}
+      {front}
     </svg>
   )
 }

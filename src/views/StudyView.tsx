@@ -25,6 +25,8 @@ import {
   type Destination,
 } from '@/domain/flights'
 import { newId } from '@/domain/id'
+import { untilNextClass } from '@/domain/schedule'
+import { MAX_MINUTES, MIN_MINUTES } from '@/domain/flights'
 import type { FocusSession } from '@/domain/types'
 import { setThemeOverride, useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
 import { useSubjectMap, useSubjects } from '@/state/selectors'
@@ -110,6 +112,13 @@ export default function StudyView() {
     AIRPORT_BY_IATA.get(currentAirport(data.sessions)) ?? AIRPORT_BY_IATA.get(HOME_IATA)!
 
   const [stage, setStage] = useState<Stage>(active ? 'vuelo' : 'inicio')
+  // «Hasta la clase de FQ · 11:15»: se calcula al abrir la reserva (cambia
+  // con la hora, pero no hace falta seguir el reloj mientras se elige).
+  const untilClass = useMemo(() => {
+    const plan = untilNextClass(subjects, new Date(), MIN_MINUTES, MAX_MINUTES)
+    if (!plan) return null
+    return { minutes: plan.minutes, label: `Hasta ${plan.subject.shortName ?? plan.subject.name} · ${plan.start}` }
+  }, [subjects, stage])
   const [tab, setTab] = useState<HomeTab>('resumen')
   /** Hoja de actividad (resumen, diario, pasaporte) abierta sobre la entrada. */
   const [activity, setActivity] = useState(false)
@@ -691,6 +700,7 @@ export default function StudyView() {
               layover={{ mode: prefs.layoverMode, minutes: prefs.layover, focus: prefs.focus }}
               onLayover={(patch) => setPrefs(patch)}
               onBack={() => setStage('inicio')}
+              untilClass={untilClass}
               quick={
                 <QuickStart
                   subjects={subjectMap}

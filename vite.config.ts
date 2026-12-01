@@ -106,7 +106,8 @@ export default defineConfig({
         // Todo lo que sale del build, disponible sin conexión desde el primer
         // arranque online: JS, CSS, el HTML y las fuentes auto-alojadas.
         globPatterns: ['**/*.{js,css,html,svg,png}', 'sounds/megafonia.m4a', 'sounds/aviso.m4a'],
-        globIgnores: ['**/node_modules/**/*', '**/flightMap-*.{js,css}'],
+        // La presentación (?presentacion) no hace falta sin red: fuera del precache.
+        globIgnores: ['**/node_modules/**/*', '**/flightMap-*.{js,css}', '**/Landing-*.{js,css}'],
         // Avisos push (resumen diario): el manejador vive en public/ y el
         // Service Worker generado lo importa. Así Workbox sigue gestionando
         // el caché y las versiones, y el push no hay que reescribirlo.

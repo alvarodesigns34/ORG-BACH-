@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import {
   AnimatePresence,
   LayoutGroup,
@@ -30,6 +30,14 @@ interface TaskRowProps {
   className?: string
   /** Dentro de una lista reordenable: el asa y el gesto de arrastre. */
   reorder?: RowReorder
+  /**
+   * Lista que cambia de golpe (buscar, filtrar con muchas filas): sin
+   * plegado ni deslizamiento. Medir la posición de cientos de filas en cada
+   * tecla congelaba la pantalla (772 ms por tecla con 300 tareas).
+   */
+  quiet?: boolean
+  /** Solo el contenido: el `<li>` lo pone la lista (ver `TaskList`). */
+  bare?: boolean
 }
 
 interface RowReorder {
@@ -69,7 +77,16 @@ const SWIPE_COMMIT = 92
  * Tiene que ir dentro de un `<AnimatePresence initial={false}>` para que la
  * entrada y la salida se animen (ver `TaskList`).
  */
-export function TaskRow({ task, subject, onOpen, hideSubject, className, reorder }: TaskRowProps) {
+export const TaskRow = memo(function TaskRow({
+  task,
+  subject,
+  onOpen,
+  hideSubject,
+  className,
+  reorder,
+  quiet,
+  bare,
+}: TaskRowProps) {
   const dispatch = useDispatch()
   const today = useToday()
   const toast = useToast()
@@ -379,6 +396,8 @@ export function TaskRow({ task, subject, onOpen, hideSubject, className, reorder
     transition: { ...spring.smooth, bounce: 0 },
   } as const
 
+  if (bare) return content
+
   if (reorder) {
     return (
       <Reorder.Item
@@ -410,15 +429,15 @@ export function TaskRow({ task, subject, onOpen, hideSubject, className, reorder
 
   return (
     <motion.li
-      {...presence}
+      {...(quiet ? { initial: false } : presence)}
       // Al cambiar el orden o un filtro, las filas se deslizan a su sitio.
-      layout="position"
+      layout={quiet ? false : 'position'}
       className={cx('task-row group relative overflow-hidden', className)}
     >
       {content}
     </motion.li>
   )
-}
+})
 
 /**
  * El asa de reordenar (☰), como en Recordatorios. Solo ella inicia el
@@ -470,13 +489,35 @@ export function TaskList({
   onOpen,
   hideSubject,
   className,
+  quiet,
 }: {
   tasks: Task[]
   subjects: Map<string, Subject>
   onOpen: (task: Task) => void
   hideSubject?: boolean
   className?: string
+  /** Ver `TaskRow`: sin animación de entrada, salida ni posición. */
+  quiet?: boolean
 }) {
+  if (quiet) {
+    // Filas sin animar de entrada, salida ni posición: el `<li>` es fino y
+    // el contenido va memorizado.
+    return (
+      <ul className={className}>
+        {tasks.map((task) => (
+          <li key={task.id} className="task-row group relative overflow-hidden">
+            <TaskRow
+              task={task}
+              subject={task.subjectId ? subjects.get(task.subjectId) : undefined}
+              onOpen={onOpen}
+              hideSubject={hideSubject}
+              bare
+            />
+          </li>
+        ))}
+      </ul>
+    )
+  }
   return (
     <LayoutGroup>
       <ul className={className}>
@@ -488,6 +529,7 @@ export function TaskList({
               subject={task.subjectId ? subjects.get(task.subjectId) : undefined}
               onOpen={onOpen}
               hideSubject={hideSubject}
+              quiet={quiet}
             />
           ))}
         </AnimatePresence>

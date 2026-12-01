@@ -689,13 +689,18 @@
 .track-fill {
   background: linear-gradient(90deg, rgb(10 132 255 / .15), #0a84ff);
   box-shadow: 0 0 10px rgb(10 132 255 / .55);
-  transition: width 1s linear;
+  /* Avanza con transform (no con width): cada tic del reloj ya no recalcula
+     el layout durante un segundo. */
+  transform-origin: left center;
+  transition: transform 1s linear;
 }
+/* El avión se desplaza en unidades del carril (cqw), también con transform. */
+.study-track-rail { container-type: inline-size; }
 .track-plane {
   translate: -50% -50%;
   color: #0a84ff;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / .25));
-  transition: left 1s linear;
+  transition: transform 1s linear;
 }
 .track-plane svg { display: block; }
 .track-plane.is-paused { color: var(--c-ink-3); }
