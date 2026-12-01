@@ -356,6 +356,51 @@ describe('editar, borrar y seguir la conversación', () => {
   })
 })
 
+describe('boletín', () => {
+  it('apunta, completa, quita y deshace el boletín de una evaluación', () => {
+    const one = applyAssistantActions(
+      course(),
+      [{ type: 'set_term_report', subject_id: 'mat', term: 'T1', report_final: 7 }],
+      TODAY,
+    )
+    assert.deepEqual(one.data.subjects.find((s) => s.id === 'mat')?.reportT1, { final: 7 })
+    const two = applyAssistantActions(
+      one.data,
+      [{ type: 'set_term_report', subject_id: 'mat', term: 'T1', report_average: 6.8333 }],
+      TODAY,
+    )
+    assert.deepEqual(two.data.subjects.find((s) => s.id === 'mat')?.reportT1, {
+      final: 7,
+      average: 6.8333,
+    })
+    const ctx = buildContext(two.data, TODAY) as { subjects: { id: string; terms: Record<string, { avg: number; report_final: number; report_average: number }> }[] }
+    const t1 = ctx.subjects.find((s) => s.id === 'mat')!.terms.T1
+    assert.equal(t1.avg, 6.8333)
+    assert.equal(t1.report_final, 7)
+    assert.equal(t1.report_average, 6.8333)
+
+    const plan = planUndo(one.data, two.data)
+    assert.deepEqual(applyUndo(two.data, plan).subjects.find((s) => s.id === 'mat')?.reportT1, { final: 7 })
+
+    const cleared = applyAssistantActions(
+      two.data,
+      [{ type: 'set_term_report', subject_id: 'mat', term: 'T1', report_final: null, report_average: null }],
+      TODAY,
+    )
+    assert.equal(cleared.data.subjects.find((s) => s.id === 'mat')?.reportT1, undefined)
+  })
+
+  it('rechaza una nota de boletín con decimales', () => {
+    const r = applyAssistantActions(
+      course(),
+      [{ type: 'set_term_report', subject_id: 'mat', report_final: 6.5 }],
+      TODAY,
+    )
+    assert.equal(r.applied.length, 0)
+    assert.equal(r.skipped.length, 1)
+  })
+})
+
 describe('deshacer ediciones y borrados', () => {
   it('devuelve lo borrado y lo editado, incluido el enlace nota–examen', () => {
     const start = applyAssistantActions(

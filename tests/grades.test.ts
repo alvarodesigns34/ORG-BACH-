@@ -576,3 +576,39 @@ describe('round', () => {
     assert.equal(round(0.1 + 0.2, 2), 0.3)
   })
 })
+
+// ---------------------------------------------------------------------------
+
+describe('boletín por periodo', () => {
+  it('la media exacta manda sobre las notas y cierra el periodo', () => {
+    const s = makeSubject({ reportT1: { final: 7, average: 6.8333 } })
+    const grades = [makeGrade(s.id, 5, 50)]
+    const r = subjectResult(s, grades, DEFAULT_SCALE, 'T1')
+    assert.equal(r.average, 6.8333)
+    assert.equal(r.evaluatedPercent, 100)
+    assert.equal(r.source, 'media')
+    assert.equal(r.entryCount, 1)
+  })
+
+  it('sin media exacta cuenta la nota entera del boletín', () => {
+    const s = makeSubject({ reportT1: { final: 7 } })
+    const r = subjectResult(s, [], DEFAULT_SCALE, 'T1')
+    assert.equal(r.average, 7)
+    assert.equal(r.source, 'boletin')
+  })
+
+  it('el curso usa el boletín de un periodo sin notas sueltas', () => {
+    const s = makeSubject({ reportT1: { average: 6.45 } })
+    const grades = [makeGrade(s.id, 8, 100, { term: 'T2' })]
+    const course = subjectResult(s, grades, DEFAULT_SCALE, 'todas', ['T1', 'T2', 'T3'])
+    assert.equal(course.average, 7.225)
+  })
+
+  it('sin boletín todo sigue igual', () => {
+    const s = makeSubject()
+    const r = subjectResult(s, [makeGrade(s.id, 6, 100)], DEFAULT_SCALE, 'T1')
+    assert.equal(r.average, 6)
+    assert.equal(r.source, 'notas')
+    assert.equal(r.report, undefined)
+  })
+})

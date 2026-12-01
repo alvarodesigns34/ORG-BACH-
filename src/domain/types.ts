@@ -197,6 +197,38 @@ export interface GradeCategory {
   weight: number
 }
 
+/**
+ * Lo que dice el boletín de un periodo. Las dos cifras son opcionales e
+ * independientes, en la escala de la aplicación:
+ *
+ * - `final`: la nota entera del boletín (7).
+ * - `average`: la media exacta del periodo, sin redondear (6,83).
+ *
+ * Mandan sobre la media calculada con las notas sueltas: son la cifra oficial.
+ */
+export interface TermReport {
+  final?: number
+  average?: number
+}
+
+export const TERM_REPORT_KEYS = {
+  T1: 'reportT1',
+  T2: 'reportT2',
+  T3: 'reportT3',
+} as const satisfies Record<TermId, keyof Subject>
+
+/** Boletín de una asignatura en un periodo, o undefined si no hay nada apuntado. */
+export function termReportOf(subject: Subject, term: TermId): TermReport | undefined {
+  const report = subject[TERM_REPORT_KEYS[term]]
+  if (!report || (report.final === undefined && report.average === undefined)) return undefined
+  return report
+}
+
+/** Periodos con algo apuntado en el boletín. */
+export function reportedTerms(subject: Subject): TermId[] {
+  return ALL_TERM_IDS.filter((t) => termReportOf(subject, t) !== undefined)
+}
+
 export interface Subject {
   id: ID
   name: string
@@ -212,6 +244,15 @@ export interface Subject {
   schedule: ScheduleSlot[]
   /** Vacio = la asignatura pondera las notas directamente, sin categorias. */
   categories: GradeCategory[]
+  /**
+   * Notas oficiales de cada periodo (boletín y media exacta). Un campo por
+   * periodo, no un objeto con los tres: la sincronización fusiona campo a
+   * campo, y así apuntar la 1.ª en el iPad y la 2.ª en el iPhone sin conexión
+   * no hace que una pise a la otra.
+   */
+  reportT1?: TermReport
+  reportT2?: TermReport
+  reportT3?: TermReport
   createdAt: TimestampISO
   archived?: boolean
   demo?: boolean

@@ -4,7 +4,7 @@ import { Calculator, GraduationCap, Plus } from 'lucide-react'
 
 import { formatGrade, numeralTone, type SubjectResult } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
-import { periodOf, termName, type GradeEntry, type GradeScale, type PeriodScheme, type Subject, type TermId } from '@/domain/types'
+import { periodOf, reportedTerms, termName, type GradeEntry, type GradeScale, type PeriodScheme, type Subject, type TermId } from '@/domain/types'
 import { useSettings, useStore } from '@/state/StoreProvider'
 import {
   useGlobalAverage,
@@ -106,7 +106,7 @@ export function GradesView() {
       />
 
       {/* --- Media del ámbito elegido --- */}
-      {data.grades.length === 0 ? (
+      {data.grades.length === 0 && !subjects.some((s) => reportedTerms(s).length > 0) ? (
         <Card className="mt-5">
           <EmptyState
             icon={<GraduationCap className="size-5" />}
@@ -135,6 +135,7 @@ export function GradesView() {
                   onEditGrade={setEditing}
                   onCalculate={() => openCalculator(subject.id)}
                   collapsible
+                  term={scope}
                 />
               </Card>
             )

@@ -15,7 +15,7 @@ import { daysUntil, startOfWeek, toDay } from '../domain/dates.ts'
 import { globalAverage, subjectResult, type SubjectResult } from '../domain/grades.ts'
 import { bucketOf, isOverdue, sortTasks } from '../domain/tasks.ts'
 import type { DateISO, Exam, Goal, ID, Period, PeriodScheme, Subject, Task, TermId } from '../domain/types.ts'
-import { periodsInUse, schemeInfo } from '../domain/types.ts'
+import { periodsInUse, reportedTerms, schemeInfo } from '../domain/types.ts'
 import { useStore } from './StoreProvider'
 
 // ---------------------------------------------------------------------------
@@ -93,14 +93,15 @@ export function useSubject(id: ID | undefined): Subject | undefined {
 export function usePeriods(): { scheme: PeriodScheme; periods: Period[]; ids: TermId[] } {
   const { data } = useStore()
   const scheme = data.settings.periodScheme
-  const { grades, exams } = data
+  const { grades, exams, subjects } = data
   return useMemo(() => {
     const used = new Set<TermId>()
     for (const g of grades) used.add(g.term)
     for (const e of exams) used.add(e.term)
+    for (const s of subjects) for (const t of reportedTerms(s)) used.add(t)
     const periods = periodsInUse(scheme, used)
     return { scheme, periods, ids: periods.map((p) => p.id) }
-  }, [scheme, grades, exams])
+  }, [scheme, grades, exams, subjects])
 }
 
 /**

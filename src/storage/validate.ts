@@ -13,7 +13,7 @@
 
 import { today as todayISO } from '../domain/dates.ts'
 import { deriveShortName } from '../domain/palette.ts'
-import { HOME_WIDGETS, schemeInfo } from '../domain/types.ts'
+import { ALL_TERM_IDS, HOME_WIDGETS, TERM_REPORT_KEYS, schemeInfo } from '../domain/types.ts'
 import type {
   ActivityEntry,
   CalendarEvent,
@@ -26,6 +26,7 @@ import type {
   ScheduleSlot,
   Settings,
   Subject,
+  TermReport,
   Subtask,
   Task,
   FocusSession,
@@ -148,10 +149,36 @@ export function parseSubject(raw: unknown): Subject | null {
         ? raw.categories.map(parseCategory).filter((c): c is GradeCategory => c !== null)
         : [],
     ),
+    // Solo si hay algo: un curso sin boletines queda idéntico al de antes.
+    ...termReportFields(raw),
     createdAt: isStamp(raw.createdAt) ? raw.createdAt : new Date().toISOString(),
     archived: raw.archived === true,
     demo: raw.demo === true,
   }
+}
+
+/**
+ * Boletín de un periodo. La nota del boletín es entera (se redondea si llega
+ * con decimales); la media exacta se guarda tal cual. Sin ninguna de las dos
+ * cifras, no hay boletín.
+ */
+export function parseTermReport(raw: unknown): TermReport | undefined {
+  if (!isRow(raw)) return undefined
+  const final = isNum(raw.final) && raw.final >= 0 && raw.final <= 1000 ? Math.round(raw.final) : undefined
+  const average =
+    isNum(raw.average) && raw.average >= 0 && raw.average <= 1000 ? raw.average : undefined
+  if (final === undefined && average === undefined) return undefined
+  return { ...(final !== undefined && { final }), ...(average !== undefined && { average }) }
+}
+
+function termReportFields(raw: Record<string, unknown>): Partial<Subject> {
+  const out: Partial<Subject> = {}
+  for (const term of ALL_TERM_IDS) {
+    const key = TERM_REPORT_KEYS[term]
+    const report = parseTermReport(raw[key])
+    if (report) out[key] = report
+  }
+  return out
 }
 
 function parseSubtask(raw: unknown): Subtask | null {
