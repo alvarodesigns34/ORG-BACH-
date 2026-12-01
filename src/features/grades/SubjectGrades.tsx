@@ -1,11 +1,20 @@
 import { useState } from 'react'
-import { Calculator, ChevronRight, Ellipsis, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { Calculator, ChevronRight, Ellipsis, FileText, Pencil, Plus, TriangleAlert } from 'lucide-react'
 
 import { formatShort } from '@/domain/dates'
 import { formatGrade, formatPercent, numeralTone, type SubjectResult } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
-import { GRADE_KINDS, type GradeEntry, type GradeScale, type Subject } from '@/domain/types'
+import {
+  GRADE_KINDS,
+  termReportOf,
+  type GradeEntry,
+  type GradeScale,
+  type Subject,
+  type TermId,
+} from '@/domain/types'
 import { useDispatch } from '@/state/StoreProvider'
+import { usePeriods } from '@/state/selectors'
+import { TermReportEditor } from './TermReportEditor'
 import { Menu } from '@/ui/Menu'
 import { ConfirmDialog } from '@/ui/Modal'
 import { Button, EmptyState, Numeral, Progress, cx } from '@/ui/primitives'
@@ -34,6 +43,8 @@ interface SubjectGradesProps {
    * repetirlo tres veces no informa más, solo alarga la pantalla.
    */
   hideHeader?: boolean
+  /** Periodo que se está mirando, para el boletín. 'todas' = el curso entero. */
+  term: TermId | 'todas'
 }
 
 /**
@@ -52,10 +63,16 @@ export function SubjectGrades({
   onCalculate,
   collapsible,
   hideHeader,
+  term,
 }: SubjectGradesProps) {
   const dispatch = useDispatch()
+  const { periods } = usePeriods()
   const accent = colorVar(subject.color)
   const hasGrades = result.entryCount > 0
+  const [reportTerm, setReportTerm] = useState<TermId | null>(null)
+  // Periodos cuyo boletín se enseña: el elegido o, en el curso, todos.
+  const reportRows: TermId[] = term === 'todas' ? periods.map((p) => p.id) : [term]
+  const anyReport = reportRows.some((t) => termReportOf(subject, t))
 
   // Plegadas por defecto: la cabecera ya lleva media, progreso y objetivo, que
   // es lo que se consulta el 90 % de las veces.
@@ -104,11 +121,15 @@ export function SubjectGrades({
             </div>
 
             <p className="text-[0.75rem] text-ink-3 mt-1.5 tabular-nums">
-              {hasGrades ? (
+              {hasGrades || anyReport ? (
                 <>
-                  {result.entryCount} {result.entryCount === 1 ? 'nota' : 'notas'}
-                  {result.weightsDeclared &&
-                    ` · ${formatPercent(result.evaluatedPercent)} evaluado`}
+                  {hasGrades
+                    ? `${result.entryCount} ${result.entryCount === 1 ? 'nota' : 'notas'}`
+                    : 'Sin notas sueltas'}
+                  {result.source === 'media' || result.source === 'boletin'
+                    ? ' · según el boletín'
+                    : result.weightsDeclared &&
+                      ` · ${formatPercent(result.evaluatedPercent)} evaluado`}
                   {subject.targetGrade !== undefined &&
                     ` · objetivo ${formatGrade(subject.targetGrade, scale)}`}
                 </>
@@ -174,8 +195,64 @@ export function SubjectGrades({
         </div>
       )}
 
+      {/* --- Boletín: nota entera y media exacta de cada periodo --- */}
+      {expanded && (
+        <div className="border-t border-hairline">
+          {reportRows.map((t) => {
+            const report = termReportOf(subject, t)
+            const period = periods.find((p) => p.id === t)
+            const label = term === 'todas' ? `Boletín · ${period?.short ?? t}` : 'Boletín'
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setReportTerm(t)}
+                aria-label={
+                  report
+                    ? `${label}: ${[
+                        report.final !== undefined && `nota ${report.final}`,
+                        report.average !== undefined &&
+                          `media exacta ${report.average.toLocaleString('es-ES', { maximumFractionDigits: 6 })}`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}. Editar`
+                    : `${label}: añadir nota y media`
+                }
+                className="w-full flex items-center gap-3 px-5 sm:px-6 min-h-11 py-2 text-left border-t border-hairline first:border-t-0 hover:bg-sunken/35 transition-colors duration-150"
+              >
+                <FileText aria-hidden className="size-3.5 text-ink-3 shrink-0" />
+                <span className="flex-1 min-w-0 text-[0.8125rem] text-ink-2 truncate">{label}</span>
+                {report ? (
+                  <span className="shrink-0 flex items-baseline gap-2 tabular-nums">
+                    {report.average !== undefined && (
+                      <span className="text-[0.75rem] text-ink-3">
+                        media{' '}
+                        {report.average.toLocaleString('es-ES', { maximumFractionDigits: 6 })}
+                      </span>
+                    )}
+                    {report.final !== undefined && (
+                      <span
+                        className={cx(
+                          'text-[0.9375rem] font-semibold',
+                          numeralTone(report.final, scale) === 'danger' && 'text-danger',
+                          numeralTone(report.final, scale) === 'ok' && 'text-ok',
+                        )}
+                      >
+                        {report.final}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-[0.8125rem] font-medium text-accent">Añadir</span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* --- Categorías --- */}
-      {!expanded ? null : !hasGrades ? (
+      {!expanded || (!hasGrades && anyReport) ? null : !hasGrades ? (
         <EmptyState
           compact
           title="Aún no hay notas"
@@ -330,6 +407,13 @@ export function SubjectGrades({
           </Button>
         </footer>
       )}
+
+      <TermReportEditor
+        open={reportTerm !== null}
+        onClose={() => setReportTerm(null)}
+        subject={subject}
+        term={reportTerm ?? (term === 'todas' ? (periods[0]?.id ?? 'T1') : term)}
+      />
 
       <ConfirmDialog
         open={!!pendingDelete}

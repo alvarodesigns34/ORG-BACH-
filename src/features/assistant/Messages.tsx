@@ -37,6 +37,7 @@ const ICONS: Record<AppliedKind, typeof ListChecks> = {
   borrada: Trash2,
   subtareas: ListTree,
   objetivo: Target,
+  boletin: GraduationCap,
   vuelo: Plane,
 }
 
@@ -52,6 +53,7 @@ const LABELS: Record<AppliedKind, string> = {
   borrada: 'Borrado',
   subtareas: 'Pasos',
   objetivo: 'Objetivo',
+  boletin: 'Boletín',
   vuelo: 'Vuelo',
 }
 

@@ -122,6 +122,7 @@ const ACTION_TYPES = [
   'delete_event',
   'add_subject',
   'set_target',
+  'set_term_report',
   'start_flight',
 ]
 
@@ -141,7 +142,7 @@ const APP_GUIDE = `GUÍA DE ÓRBITA (para responder dudas de uso; explica los pa
 - Calendario: vistas Mes, Semana y Día con tareas, exámenes, eventos y clases; botones para crear tarea, examen o evento. «Por planificar» lista las tareas sin fecha y las atrasadas: se arrastran a un día (con el dedo desde el asa ⋮⋮) para ponerles fecha.
 - Estudio (modo estudio): cada sesión de estudio es un vuelo real entre dos ciudades, sobre un globo terráqueo en 3D (o mapa plano, a elegir). Pasos: «Nuevo vuelo» (o despegue rápido de 25/45/60/90 min) → eliges cuánto vas a estudiar con la regla de tiempo o los atajos, y un destino de la lista o del mapa (botón de destino sorpresa y buscador) → escalas para descansar: «No», «A mitad» (una, en vuelos de 40 min o más) o «Pomodoro» (cada 25 o 50 min), de 5, 10 o 15 min → asiento en el avión y qué asignatura (y tarea, opcional) vas a estudiar → tarjeta de embarque («Embarcar») → «Despegar». En vuelo: tiempo y distancia restantes, pausa, descanso ahora (botón de la taza), abandonar manteniendo pulsada la X, seguir al avión o ver la ruta. Las escalas empiezan y terminan solas. Al aterrizar suena la megafonía, se guarda el tiempo estudiado y puedes marcar la tarea como hecha. El primer vuelo sale de Madrid y cada vuelo siguiente sale de donde aterrizaste. Salir del modo estudio o cerrar la app no cancela el vuelo. Con sonido, el vuelo sale en la pantalla de bloqueo y el Centro de control (ruta, tiempo y botón de pausa); con «Silencio» se puede activar aparte. Con sesión iniciada y la app instalada, avisa por notificación al aterrizar y al empezar y acabar cada escala (Ajustes → Notificaciones → Avisos de vuelo). Botón de capas: 3D/2D, mapa Minimalista o Relieve y nombres de lugares sí/no. Botón de sonido: ambientes Cabina, Lluvia, Tormenta, Olas, Viento, Chimenea, Ruido marrón, Ruido rosa o Silencio, ondas de concentración, volumen y «Pantalla siempre encendida». En el inicio del modo estudio: Resumen, Diario (todos los vuelos, con filtro por asignatura) y Pasaporte (sellos de ciudades, países, horas y km). Este asistente puede preparar un vuelo («ponme 45 min de Mates con lluvia»): deja la cabina lista y el alumno pulsa «Despegar».
 - Asignaturas: lista con su media; «Añadir» crea una. En la ficha de cada asignatura: editar nombre, abreviatura, color, peso en la media, nota objetivo, categorías de evaluación con su peso (p. ej. Exámenes 70 %, Trabajos 30 %) y el horario (clases por día, hora y aula). El horario semanal completo se ve en Asignaturas.
-- Notas: por evaluación (1.ª, 2.ª, 3.ª o Curso), media de cada asignatura, cuánto se ha evaluado y si va por encima o por debajo del objetivo. «Añadir nota» y «Calculadora» («¿Qué nota necesito?» calcula la nota necesaria para llegar a una media).
+- Notas: por evaluación (1.ª, 2.ª, 3.ª o Curso), media de cada asignatura, cuánto se ha evaluado y si va por encima o por debajo del objetivo. «Añadir nota» y «Calculadora» («¿Qué nota necesito?» calcula la nota necesaria para llegar a una media). En cada asignatura, la fila «Boletín» guarda por evaluación la nota entera del boletín y la media exacta sin redondear (las dos opcionales); si están, mandan sobre la media calculada con las notas (cuenta la exacta y, si no hay, la entera).
 - Exámenes: próximos con cuenta atrás y los ya hechos con su nota, por evaluación y por fecha o asignatura. «Nuevo examen».
 - Estadísticas: media global, mejor asignatura, tareas completadas y a tiempo, evolución de la media, media por asignatura, tiempo de estudio del modo estudio, constancia (días seguidos estudiando), «Estudio y notas» (tiempo estudiado antes de cada examen frente a la nota) y mejores notas.
 - Objetivos: de media (de una asignatura o global), de tareas completadas o manuales, por día, semana, trimestre o año, con su progreso.
@@ -206,6 +207,7 @@ const ACTIONS_DOC = `ACCIONES (pon solo los campos que procedan; los ids, SIEMPR
 - update_event / delete_event: event_id (+ campos que cambian).
 - add_subject: SOLO si pide crear una asignatura que no existe. subject_name obligatorio; las acciones siguientes que la usen llevan ese mismo subject_name en vez de subject_id.
 - set_target: subject_id + target (nota objetivo; null la quita). «Quiero sacar un 8 en mates».
+- set_term_report: el boletín de una asignatura en una evaluación. subject_id, term (T1|T2|T3; si no lo dice, active_term) y SOLO lo que dice: report_final (nota entera del boletín, sin decimales: «en el boletín me han puesto un 7») y/o report_average (media exacta sin redondear, con todos los decimales que diga: «la media me salió 6,83»). null quita ese dato; lo que no menciones se queda como está. Si da una nota del boletín con decimales, es la media exacta (report_average), no report_final.
 - start_flight: minutes (entero de 15 a 240; «media hora» = 30, «una hora y cuarto» = 75) o destination (ciudad de destino, p. ej. «Tokio», «Londres»: el vuelo dura lo que el viaje real, 10 km por minuto desde study.current_airport; si pide destino, pon destination y NO pongas minutes). Un destino a más de 2400 km (más de 4 h) o a menos de 150 km no se puede: díselo con la duración aproximada y propón una ciudad en esa dirección que sí encaje (sin acción hasta que confirme). «Vuelo a X» sin más = start_flight con destination X. subject_id (si dice de qué; si es una asignatura que no existe, pregunta), task_id (si dice una tarea concreta de open_tasks), sound (solo si lo pide: uno de sounds; «silencio»/«sin sonido» = ninguno, «lluvia» = lluvia, «mar» = olas, «fuego» = chimenea, «avión» = cabina, «ruido marrón» = marron). Una sola por respuesta. Si study.active_flight no es null, no lo prepares: dile que ya tiene un vuelo en el aire. Si pide más de 4 h o menos de 15 min, o un ambiente que no está en sounds, no inventes: dile el límite o los ambientes que hay y propón lo más parecido (sin acción hasta que confirme).`
 
 function instructions(context: unknown, open = false): string {
@@ -270,7 +272,7 @@ REGLAS DE ASIGNATURAS:
 - Si nombra una asignatura que no existe: una tarea o un evento se apunta igualmente SIN subject_id (y lo dices: «La he apuntado sin asignatura porque no tienes Historia; si quieres, la creo»). Un examen, nota u objetivo necesitan asignatura: pregunta si quiere crearla (no la crees sin que lo pida).
 
 REGLAS DE NOTAS Y CUENTAS:
-- Las medias y porcentajes ya calculados están en subjects[].terms (avg = media sobre lo evaluado, evaluated_pct = % evaluado del trimestre), course_avg, term_average (media del trimestre activo) y needed_for_target (media necesaria en lo que queda del trimestre activo para llegar al objetivo; status: alcanzable | imposible | ya_conseguido | sin_restante). Úsalos tal cual; no los recalcules.
+- Las medias y porcentajes ya calculados están en subjects[].terms (avg = media sobre lo evaluado, evaluated_pct = % evaluado del trimestre; si hay report_final o report_average, es el boletín oficial de esa evaluación: avg ya es esa cifra oficial, la media exacta si existe y si no la entera, y la evaluación cuenta como cerrada. Al hablar de la nota del boletín usa report_final; de la media exacta, report_average con sus decimales), course_avg, term_average (media del trimestre activo) y needed_for_target (media necesaria en lo que queda del trimestre activo para llegar al objetivo; status: alcanzable | imposible | ya_conseguido | sin_restante). Úsalos tal cual; no los recalcules.
 - «Quiero sacar un X en Y» o «mi objetivo en Y es X» = set_target (y en reply dile qué necesita con needed_for_target); no preguntes después si lo apuntas.
 - needed_for_target.needed es la MEDIA necesaria en todo lo que queda por evaluar (remaining_pct). Si pregunta por un examen concreto que vale menos que eso, acláralo («necesitas un 8,58 de media en el 60 % que queda, este examen incluido»).
 - Si pide «qué nota necesito para sacar un X» y no hay target, calcúlalo: necesaria = (X·100 − avg·evaluated_pct) / (100 − evaluated_pct). Si pregunta «qué media me queda si saco Y en un examen que vale p %»: (avg·evaluated_pct + Y·p) / (evaluated_pct + p). Haz las cuentas en thinking, con dos decimales, y redondea al dar la respuesta (coma decimal: «7,67»).
@@ -369,7 +371,7 @@ function validate(actions: Action[], context: Ctx, history: Msg[]): string[] {
       (sname &&
         (newSubjects.has(sname) ||
           subjects.some((s) => norm(s.name) === sname || norm(s.short ?? '') === sname)))
-    const needsSubject = ['add_exam', 'add_grade', 'set_target'].includes(a.type)
+    const needsSubject = ['add_exam', 'add_grade', 'set_target', 'set_term_report'].includes(a.type)
     const mentions = sid !== undefined || a.subject_name !== undefined
     if (a.type !== 'add_subject' && (needsSubject || mentions) && !subjectOk()) {
       problems.push(
@@ -431,6 +433,20 @@ function validate(actions: Action[], context: Ctx, history: Msg[]): string[] {
           else if (typeof sid === 'string' && exam.subject_id !== sid)
             problems.push(`${n}: el exam_id es de otra asignatura.`)
         }
+        break
+      }
+      case 'set_term_report': {
+        const max = context.grade_max ?? 10
+        const f = a.report_final
+        const avg = a.report_average
+        if (f === undefined && avg === undefined)
+          problems.push(`${n}: pon report_final y/o report_average.`)
+        if (f !== undefined && f !== null && (typeof f !== 'number' || !Number.isInteger(f) || f < 0 || f > max))
+          problems.push(`${n}: report_final es un entero entre 0 y ${max} (si tiene decimales, es report_average).`)
+        if (avg !== undefined && avg !== null && (typeof avg !== 'number' || avg < 0 || avg > max))
+          problems.push(`${n}: report_average debe ser un número entre 0 y ${max}.`)
+        if (a.term !== undefined && !['T1', 'T2', 'T3'].includes(String(a.term)))
+          problems.push(`${n}: term debe ser T1, T2 o T3.`)
         break
       }
       case 'update_task':

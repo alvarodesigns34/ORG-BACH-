@@ -15,7 +15,7 @@
  *    90 % o 110 %, el alumno debe verlo y decidir.
  */
 
-import { ALL_TERM_IDS } from './types.ts'
+import { ALL_TERM_IDS, reportedTerms, termReportOf } from './types.ts'
 import type {
   AverageMode,
   GradeCategory,
@@ -24,6 +24,7 @@ import type {
   ID,
   Subject,
   TermId,
+  TermReport,
 } from './types.ts'
 
 export const DEFAULT_SCALE: GradeScale = { max: 10, pass: 5, decimals: 2 }
@@ -70,6 +71,25 @@ export interface SubjectResult {
    * una suposición y la interfaz no debe presentarlo como un dato firme.
    */
   weightsDeclared: boolean
+  /** Boletín del periodo, si se apuntó (solo en el resultado de un periodo). */
+  report?: TermReport
+  /**
+   * De dónde sale `average`: de las notas sueltas, de la media exacta del
+   * boletín o de su nota entera. Solo en el resultado de un periodo.
+   */
+  source?: 'notas' | 'media' | 'boletin'
+}
+
+/**
+ * La cifra de un periodo que entra en las cuentas cuando hay boletín: la media
+ * exacta si se apuntó y, si no, la nota entera. La exacta va primero porque es
+ * la que no ha perdido información al redondear: con un 6,5 y un 6,4 el
+ * boletín dice 7 y 6, y la media del curso con los enteros sale 6,5 cuando la
+ * real es 6,45.
+ */
+export function reportValue(report: TermReport | undefined): number | null {
+  if (!report) return null
+  return report.average ?? report.final ?? null
 }
 
 // ---------------------------------------------------------------------------
@@ -218,6 +238,7 @@ function courseResult(
   // Un periodo con notas cuenta aunque el esquema actual no lo tenga (notas de
   // la 3.ª evaluación tras pasar a cuatrimestres): nada guardado se pierde.
   const own = new Set(allGrades.filter((g) => g.subjectId === subject.id).map((g) => g.term))
+  for (const t of reportedTerms(subject)) own.add(t)
   const terms = ALL_TERM_IDS.filter((t) => periods.includes(t) || own.has(t))
   const perTerm = terms.map((t) => ({ term: t, result: termResult(subject, allGrades, scale, t) }))
   const scored = perTerm.filter((x) => x.result.average !== null)
@@ -263,6 +284,28 @@ function termResult(
   allGrades: GradeEntry[],
   scale: GradeScale,
   /** null = todas las notas en el mismo saco, solo para el desglose. */
+  term: TermId | null,
+): SubjectResult {
+  const computed = termResultFromEntries(subject, allGrades, scale, term)
+  if (term === null) return computed
+  const report = termReportOf(subject, term)
+  const official = reportValue(report)
+  if (official === null) return { ...computed, source: 'notas' }
+  // Con boletín, el periodo está cerrado: su cifra es la oficial y cuenta como
+  // evaluado entero. El desglose de las notas sueltas se sigue enseñando.
+  return {
+    ...computed,
+    average: round(clamp(official, 0, scale.max), 4),
+    evaluatedPercent: 100,
+    report,
+    source: report?.average !== undefined ? 'media' : 'boletin',
+  }
+}
+
+function termResultFromEntries(
+  subject: Subject,
+  allGrades: GradeEntry[],
+  scale: GradeScale,
   term: TermId | null,
 ): SubjectResult {
   const entries = allGrades.filter(

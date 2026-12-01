@@ -22,6 +22,20 @@ import {
   sanitizeSettings,
 } from '../src/storage/validate.ts'
 
+describe('parseSubject: boletín', () => {
+  const base = { id: 's1', name: 'Física', color: 'sage', weight: 1, schedule: [], categories: [] }
+  it('conserva nota entera y media exacta, y no añade nada si no hay', () => {
+    const s = parseSubject({ ...base, reportT2: { final: 7, average: 6.8333 } })
+    assert.deepEqual(s?.reportT2, { final: 7, average: 6.8333 })
+    assert.equal('reportT1' in (s ?? {}), false)
+  })
+  it('descarta lo inválido y redondea la entera', () => {
+    assert.equal(parseSubject({ ...base, reportT1: { final: 'x' } })?.reportT1, undefined)
+    assert.deepEqual(parseSubject({ ...base, reportT1: { final: 6.6 } })?.reportT1, { final: 7 })
+    assert.equal(parseSubject({ ...base, reportT1: null })?.reportT1, undefined)
+  })
+})
+
 describe('parseSubject', () => {
   const valid = {
     id: 'mat',

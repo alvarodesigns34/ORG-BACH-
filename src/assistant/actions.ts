@@ -31,7 +31,7 @@ import type {
   TaskStatus,
   TermId,
 } from '../domain/types.ts'
-import { periodsInUse, schemeInfo } from '../domain/types.ts'
+import { TERM_REPORT_KEYS, periodsInUse, schemeInfo, termName, termReportOf } from '../domain/types.ts'
 import { reducer } from '../state/reducer.ts'
 
 export const ACTION_TYPES = [
@@ -52,6 +52,7 @@ export const ACTION_TYPES = [
   'delete_event',
   'add_subject',
   'set_target',
+  'set_term_report',
   'start_flight',
 ] as const
 
@@ -86,6 +87,10 @@ export interface AssistantAction {
   items?: string[]
   /** Nota objetivo (set_target); `null` la quita. */
   target?: number | null
+  /** Nota entera del boletín del periodo (set_term_report); `null` la quita. */
+  report_final?: number | null
+  /** Media exacta del periodo, sin redondear (set_term_report); `null` la quita. */
+  report_average?: number | null
   /** Ambiente del vuelo (start_flight). */
   sound?: string
   /** Ciudad o código IATA de destino del vuelo (start_flight), «vuelo a Tokio». */
@@ -104,6 +109,7 @@ export type AppliedKind =
   | 'borrada'
   | 'subtareas'
   | 'objetivo'
+  | 'boletin'
   | 'vuelo'
 
 export interface AppliedItem {
@@ -319,6 +325,63 @@ export function applyAssistantActions(
           kind: 'objetivo',
           text: target === null ? `${s.name} · sin objetivo` : `${s.name} · ${es(target)}`,
           memo: `objetivo de ${s.name} [${s.id}] = ${target ?? 'ninguno'}`,
+        })
+        break
+      }
+
+      case 'set_term_report': {
+        const s = subject()
+        if (!s) {
+          missingSubject('Boletín')
+          break
+        }
+        const max = data.settings.gradeScale.max
+        const label = `${s.name} · ${termName(term, data.settings.periodScheme)}`
+        const current = termReportOf(s, term) ?? {}
+        const next = { ...current }
+        const touches = (key: 'report_final' | 'report_average') =>
+          Object.prototype.hasOwnProperty.call(action, key) && action[key] !== undefined
+        let invalid = false
+        if (touches('report_final')) {
+          if (action.report_final === null) delete next.final
+          else {
+            const f = num(action.report_final)
+            if (f === undefined || f < 0 || f > max || !Number.isInteger(f)) {
+              skipped.push(`Boletín de ${label}: la nota del boletín es un entero entre 0 y ${es(max)}.`)
+              invalid = true
+            } else next.final = f
+          }
+        }
+        if (touches('report_average')) {
+          if (action.report_average === null) delete next.average
+          else {
+            const a = num(action.report_average)
+            if (a === undefined || a < 0 || a > max) {
+              skipped.push(`Boletín de ${label}: la media exacta va de 0 a ${es(max)}.`)
+              invalid = true
+            } else next.average = a
+          }
+        }
+        if (invalid) break
+        if (!touches('report_final') && !touches('report_average')) {
+          skipped.push(`Boletín de ${label}: no dice qué nota poner.`)
+          break
+        }
+        const empty = next.final === undefined && next.average === undefined
+        data = reducer(data, {
+          type: 'subject/update',
+          id: s.id,
+          patch: { [TERM_REPORT_KEYS[term]]: empty ? undefined : next },
+        })
+        const exact = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 6 })
+        const parts = [
+          next.final !== undefined && `boletín ${next.final}`,
+          next.average !== undefined && `media ${exact(next.average)}`,
+        ].filter(Boolean)
+        applied.push({
+          kind: 'boletin',
+          text: empty ? `${label} · boletín quitado` : `${label} · ${parts.join(' · ')}`,
+          memo: `boletín de ${s.name} [${s.id}] ${term}: ${empty ? 'ninguno' : `final ${next.final ?? '—'}, media exacta ${next.average ?? '—'}`}`,
         })
         break
       }
@@ -1080,13 +1143,20 @@ export function buildContext(data: AppData, today: string, now: Date = new Date(
       const byTerm = Object.fromEntries(
         TERMS.map((t) => {
           const res = subjectResult(s, data.grades, scale, t)
+          const report = termReportOf(s, t)
           return [
             t,
             res.average === null
               ? null
               : {
-                  avg: r2(res.average),
+                  // Con boletín, avg es la cifra oficial (media exacta o, si
+                  // no hay, la nota entera); sin él, la calculada con las notas.
+                  avg: report ? res.average : r2(res.average),
                   evaluated_pct: r2(res.evaluatedPercent),
+                  ...(report && {
+                    report_final: report.final ?? null,
+                    report_average: report.average ?? null,
+                  }),
                 },
           ]
         }).filter(([, v]) => v !== null),

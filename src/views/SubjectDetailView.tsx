@@ -122,7 +122,12 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
     },
     {
       label: 'Evaluado',
-      value: result.weightsDeclared ? formatPercent(result.evaluatedPercent) : '—',
+      value:
+        result.source === 'media' || result.source === 'boletin'
+          ? 'Boletín'
+          : result.weightsDeclared
+            ? formatPercent(result.evaluatedPercent)
+            : '—',
     },
     {
       label: 'Estudiado',
@@ -254,6 +259,7 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
               onAddGrade={(categoryId) => setCreatingGrade({ categoryId })}
               onEditGrade={setEditingGrade}
               onCalculate={() => setCalculatorOpen(true)}
+              term={scope}
             />
           </Card>
         </div>
