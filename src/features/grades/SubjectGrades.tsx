@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { Calculator, ChevronRight, Ellipsis, FileText, Pencil, Plus, TriangleAlert } from 'lucide-react'
 
 import { formatShort } from '@/domain/dates'
-import { formatGrade, formatPercent, numeralTone, type SubjectResult } from '@/domain/grades'
+import {
+  OFFICIAL_MARK,
+  formatGrade,
+  formatPercent,
+  gradeFigure,
+  numeralTone,
+  type SubjectResult,
+} from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
 import {
   GRADE_KINDS,
@@ -73,6 +80,7 @@ export function SubjectGrades({
   // Periodos cuyo boletín se enseña: el elegido o, en el curso, todos.
   const reportRows: TermId[] = term === 'todas' ? periods.map((p) => p.id) : [term]
   const anyReport = reportRows.some((t) => termReportOf(subject, t))
+  const figure = gradeFigure(result, scale)
 
   // Plegadas por defecto: la cabecera ya lleva media, progreso y objetivo, que
   // es lo que se consulta el 90 % de las veces.
@@ -142,10 +150,16 @@ export function SubjectGrades({
           <div className="shrink-0">
             <div className="text-right">
               <Numeral
-                value={formatGrade(result.average, scale)}
+                value={figure.main}
                 size="md"
-                tone={numeralTone(result.average, scale)}
+                tone={numeralTone(figure.tone, scale)}
+                className={figure.official ? OFFICIAL_MARK : undefined}
               />
+              {figure.exact !== undefined && figure.main !== figure.exact && (
+                <p className="text-[0.6875rem] text-ink-3 mt-1 tabular-nums">
+                  media {figure.exact}
+                </p>
+              )}
               {subject.targetGrade !== undefined && result.average !== null && (() => {
                 const factor = 10 ** scale.decimals
                 const roundedAvg = Math.round(result.average * factor) / factor
@@ -225,7 +239,7 @@ export function SubjectGrades({
                 {report ? (
                   <span className="shrink-0 flex items-baseline gap-2 tabular-nums">
                     {report.average !== undefined && (
-                      <span className="text-[0.75rem] text-ink-3">
+                      <span className="text-[0.6875rem] text-ink-3">
                         media{' '}
                         {report.average.toLocaleString('es-ES', { maximumFractionDigits: 6 })}
                       </span>
@@ -233,7 +247,8 @@ export function SubjectGrades({
                     {report.final !== undefined && (
                       <span
                         className={cx(
-                          'text-[0.9375rem] font-semibold',
+                          'text-[1.0625rem] font-bold leading-none',
+                          'border-b-2 border-current pb-px',
                           numeralTone(report.final, scale) === 'danger' && 'text-danger',
                           numeralTone(report.final, scale) === 'ok' && 'text-ok',
                         )}
