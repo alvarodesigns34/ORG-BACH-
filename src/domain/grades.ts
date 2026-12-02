@@ -87,6 +87,31 @@ export interface SubjectResult {
  * boletín dice 7 y 6, y la media del curso con los enteros sale 6,5 cuando la
  * real es 6,45.
  */
+/**
+ * Cómo se enseña la cifra de un periodo. Con boletín, la nota entera es la
+ * protagonista (es la que sale en el boletín) y la media exacta va debajo,
+ * pequeña. `official` marca que la cifra es la del boletín, para distinguirla
+ * a simple vista de las asignaturas que aún no lo tienen.
+ */
+export function gradeFigure(
+  result: Pick<SubjectResult, 'average' | 'report'>,
+  scale: GradeScale,
+): { main: string; tone: number | null; exact?: string; official: boolean } {
+  const report = result.report
+  if (!report) return { main: formatGrade(result.average, scale), tone: result.average, official: false }
+  const exact =
+    report.average === undefined
+      ? undefined
+      : report.average.toLocaleString('es-ES', { maximumFractionDigits: 6 })
+  if (report.final !== undefined) {
+    return { main: String(report.final), tone: report.final, exact, official: true }
+  }
+  return { main: formatGrade(result.average, scale), tone: result.average, official: true }
+}
+
+/** Subrayado de las cifras que vienen del boletín. */
+export const OFFICIAL_MARK = 'border-b-[2.5px] border-current pb-0.5'
+
 export function reportValue(report: TermReport | undefined): number | null {
   if (!report) return null
   return report.average ?? report.final ?? null

@@ -4,7 +4,7 @@ import { Archive, CalendarPlus, Clock, ListChecks, Pencil, PlaneTakeoff, Plus } 
 import { WEEKDAYS_LONG } from '@/domain/dates'
 import { clockOf, pendingExams } from '@/domain/exams'
 import { formatFlightTime } from '@/domain/flights'
-import { formatGrade, formatPercent, numeralTone } from '@/domain/grades'
+import { OFFICIAL_MARK, formatGrade, formatPercent, gradeFigure, numeralTone } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
 import { isDone, sortTasks } from '@/domain/tasks'
 import { periodOf, termName, type Exam, type GradeEntry, type Task, type TermId } from '@/domain/types'
@@ -107,11 +107,23 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
 
   const accent = colorVar(subject.color)
 
-  const metrics = [
+  const figure = gradeFigure(result, settings.gradeScale)
+  const metrics: {
+    label: string
+    value: string
+    tone?: ReturnType<typeof numeralTone>
+    official?: boolean
+    sub?: string
+  }[] = [
     {
-      label: scope === 'todas' || periodOptions.length < 2 ? 'Media curso' : `Media · ${periodOf(scope, settings.periodScheme).short}`,
-      value: formatGrade(result.average, settings.gradeScale),
-      tone: numeralTone(result.average, settings.gradeScale),
+      label:
+        scope === 'todas' || periodOptions.length < 2
+          ? 'Media curso'
+          : `${figure.official && result.report?.final !== undefined ? 'Boletín' : 'Media'} · ${periodOf(scope, settings.periodScheme).short}`,
+      value: figure.main,
+      tone: numeralTone(figure.tone, settings.gradeScale),
+      official: figure.official,
+      sub: figure.exact !== undefined && figure.exact !== figure.main ? `media ${figure.exact}` : undefined,
     },
     {
       label: 'Objetivo',
@@ -215,7 +227,15 @@ export function SubjectDetailView({ subjectId }: { subjectId: string }) {
             >
               <dt className="eyebrow whitespace-nowrap">{metric.label}</dt>
               <dd className="mt-2">
-                <Numeral value={metric.value} size="sm" tone={metric.tone} />
+                <Numeral
+                  value={metric.value}
+                  size="sm"
+                  tone={metric.tone}
+                  className={metric.official ? OFFICIAL_MARK : undefined}
+                />
+                {metric.sub && (
+                  <p className="text-[0.6875rem] text-ink-3 mt-1 tabular-nums">{metric.sub}</p>
+                )}
               </dd>
             </div>
           ))}
