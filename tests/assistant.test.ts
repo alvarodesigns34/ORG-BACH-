@@ -497,6 +497,20 @@ describe('contexto que viaja al modelo', () => {
     assert.equal(ctx.recent_grades[0].id, 'g1')
     assert.equal(ctx.exams[0].id, 'ex_bio')
   })
+
+  it('un objetivo cumplido por la nota del boletín consta como conseguido', () => {
+    const base = course()
+    const ctx = buildContext(
+      {
+        ...base,
+        subjects: base.subjects.map((s) =>
+          s.id === 'mat' ? { ...s, targetGrade: 8, reportT1: { final: 8, average: 7.62 } } : s,
+        ),
+      },
+      TODAY,
+    )
+    assert.equal(ctx.subjects.find((s) => s.id === 'mat')!.needed_for_target?.status, 'ya_conseguido')
+  })
 })
 
 describe('asistente: vuelos del modo estudio', () => {

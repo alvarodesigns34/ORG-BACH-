@@ -156,4 +156,21 @@ describe('asignatura sin # y nota en una línea', () => {
     assert.equal(subjectFromSchedule(withSchedule, monday(13, 40)), 'qui')
     assert.equal(subjectFromSchedule(withSchedule, monday(18, 0)), undefined)
   })
+
+  it('entiende fechas con el mes escrito y duraciones como 1h30', () => {
+    const at = (text: string) => parseQuickTask(text, SUBJECTS, '2026-11-16')
+    assert.equal(at('Trabajo el 15 de diciembre').dueDate, '2026-12-15')
+    assert.equal(at('Trabajo el 15 de diciembre').title, 'Trabajo')
+    assert.equal(at('Leer 3 dic').dueDate, '2026-12-03')
+    assert.equal(at('Leer para el 2 de marzo').dueDate, '2027-03-02')
+    assert.equal(at('Leer 29 de febrero de 2028').dueDate, '2028-02-29')
+    // Un día que no existe no se inventa: se queda en el título.
+    assert.equal(at('Leer 31 de abril').dueDate, undefined)
+    assert.equal(at('Leer 31 de abril').title, 'Leer 31 de abril')
+    assert.equal(at('Resumen tema 2 mar').dueDate, undefined)
+    assert.equal(at('Repasar 1h30').estimatedMinutes, 90)
+    assert.equal(at('Repasar 1h30').title, 'Repasar')
+    assert.equal(at('Repasar 2h 3 dic').estimatedMinutes, 120)
+    assert.equal(at('Repasar 2h 3 dic').dueDate, '2026-12-03')
+  })
 })

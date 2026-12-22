@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { CalendarClock, Download } from 'lucide-react'
 
 import { colorVar, quietVar } from '@/domain/palette'
@@ -64,7 +64,7 @@ export function WeekSchedule() {
 
   if (!hasSchedule) {
     return (
-      <Card className="max-w-[760px]">
+      <Card>
         <EmptyState
           compact
           icon={<CalendarClock className="size-5" />}
@@ -111,7 +111,11 @@ export function WeekSchedule() {
           options={week.map(({ day, label }) => ({ value: String(day), label: label.slice(0, 3) }))}
         />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Con sitio, la semana entera de un vistazo: una columna por día. */}
+      <div
+        className="grid gap-4 items-start md:grid-cols-2 xl:gap-3 xl:grid-cols-[repeat(var(--dias),minmax(0,1fr))]"
+        style={{ ['--dias' as string]: week.length } as CSSProperties}
+      >
         {week.map(({ day, label, classes }) => (
           <Card key={label} flush className={cx('overflow-hidden', String(day) !== shown && 'max-sm:hidden')}>
             <h3 className="px-4 pt-3.5 pb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-sm:hidden">
@@ -124,18 +128,18 @@ export function WeekSchedule() {
                 {classes.map(({ subject, slot }, i) => (
                   <li
                     key={slot.id}
-                    className={cx('flex items-center gap-3 px-4 py-2.5 max-sm:py-3', i > 0 && 'inset-separator-wide')}
+                    className={cx('flex items-center gap-3 px-4 py-2.5 max-sm:py-3 xl:flex-wrap xl:gap-x-2 xl:gap-y-1 xl:px-3.5', i > 0 && 'inset-separator-wide xl:[--inset:0.875rem]')}
                   >
                     <span className="w-[5.75rem] shrink-0 text-[0.8125rem] tabular-nums text-ink-3">
                       {slot.start} – {slot.end}
                     </span>
                     <span
-                      className="grid place-items-center h-7 min-w-[2.75rem] px-2 rounded-full text-[0.75rem] font-bold shrink-0"
+                      className="grid place-items-center h-7 xl:h-5 min-w-[2.75rem] xl:min-w-0 px-2 xl:ml-auto rounded-full text-[0.75rem] xl:text-[0.6875rem] font-bold shrink-0"
                       style={{ background: quietVar(subject.color), color: colorVar(subject.color) }}
                     >
                       {subject.shortName}
                     </span>
-                    <span className="min-w-0 flex-1 text-[0.875rem] text-ink truncate">
+                    <span className="min-w-0 flex-1 xl:flex-none xl:w-full text-[0.875rem] text-ink truncate" title={subject.name}>
                       {slot.room ? `${subject.name} · ${slot.room}` : subject.name}
                     </span>
                   </li>

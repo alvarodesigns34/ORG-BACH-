@@ -8,6 +8,7 @@ import {
   formatPercent,
   gradeFigure,
   numeralTone,
+  targetMet,
   type SubjectResult,
 } from '@/domain/grades'
 import { colorVar } from '@/domain/palette'
@@ -164,7 +165,7 @@ export function SubjectGrades({
                 const factor = 10 ** scale.decimals
                 const roundedAvg = Math.round(result.average * factor) / factor
                 const roundedTarget = Math.round(subject.targetGrade * factor) / factor
-                const met = roundedAvg >= roundedTarget
+                const met = targetMet(result, subject.targetGrade, scale)
                 return (
                   <p className={cx('text-[0.6875rem] mt-1 tabular-nums', met ? 'text-ok' : 'text-warn')}>
                     {met

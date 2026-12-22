@@ -217,13 +217,21 @@ export function normalize(text: string): string {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
+/**
+ * Todas las palabras de la búsqueda aparecen en el texto, en cualquier orden:
+ * «mates límites» encuentra «Límites» de Matemáticas. Los dos, normalizados.
+ */
+export function matchesWords(haystack: string, needle: string): boolean {
+  return needle.split(/\s+/).every((word) => haystack.includes(word))
+}
+
 function matchesQuery(task: Task, query: string): boolean {
   if (!query.trim()) return true
   const needle = normalize(query)
   const haystack = [task.title, task.description ?? '', ...task.tags, ...task.subtasks.map((s) => s.title)]
     .map(normalize)
     .join(' ')
-  return haystack.includes(needle)
+  return matchesWords(haystack, needle.trim())
 }
 
 function matchesView(task: Task, view: TaskView, today: DateISO, now: number): boolean {

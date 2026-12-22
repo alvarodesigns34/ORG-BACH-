@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, Mic, PanelLeft } from 'lucide-react'
 
-import { courseLine } from '@/data/defaults'
 import { useSettings } from '@/state/StoreProvider'
 import { hrefFor, type RouteId } from '@/router'
 import { SyncBadge } from '@/features/account/SyncBadge'
@@ -52,7 +51,8 @@ export function Sidebar({ current, badges }: SidebarProps) {
             <span className="min-w-0">
               <span className="block display text-[1.25rem] leading-none">Órbita</span>
               <span className="block text-[0.6875rem] text-ink-3 tabular-nums truncate mt-1">
-                {courseLine(settings)}
+                {/* El año no cabe y salía cortado: se ve en Ajustes. */}
+                {settings.course.trim() || settings.academicYear}
               </span>
             </span>
           </a>

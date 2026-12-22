@@ -9,20 +9,22 @@ import {
   addMonths,
   formatDayMonth,
   formatMonthYear,
+  formatShort,
   isSameMonth,
   monthGrid,
   parseDay,
   startOfWeek,
   today as todayFn,
 } from '@/domain/dates'
-import { colorVar } from '@/domain/palette'
+import { colorVar, quietVar } from '@/domain/palette'
+import { classesOn, type ClassSlot } from '@/domain/schedule'
 import type { CalendarEvent, Exam, Subject, Task } from '@/domain/types'
-import { useRoute } from '@/router'
+import { hrefFor, useRoute } from '@/router'
 import { useDispatch, useStore, useSettings, useToday } from '@/state/StoreProvider'
 import { DragGhost, useDragToDay, type DragState } from '@/features/tasks/dragToDay'
 import { useToast } from '@/ui/Toast'
 import { bucketOf } from '@/domain/tasks'
-import { useCalendarIndex, useSubjectMap, type DayItem } from '@/state/selectors'
+import { useCalendarIndex, useMinuteClock, useSubjectMap, useSubjects, type DayItem } from '@/state/selectors'
 import { Page, PageHeader } from '@/layout/AppShell'
 import { TaskEditor } from '@/features/tasks/TaskEditor'
 import { ExamEditor } from '@/features/exams/ExamEditor'
@@ -122,24 +124,30 @@ export function CalendarView() {
     }
   }
 
+  // El horario se repite cada semana: las clases de un día son las de su día
+  // de la semana. La app no conoce los festivos, por eso se llaman «Horario».
+  const activeSubjects = useSubjects()
+  const classesFor = (day: string) => classesOn(activeSubjects, parseDay(day).getDay())
+
   const goToday = () => {
     setCursor(todayFn())
     setSelected(todayFn())
   }
 
   const step = (direction: 1 | -1) => {
-    if (mode === 'mes') setCursor((c) => addMonths(c, direction))
-    else if (mode === 'semana') setCursor((c) => addDays(c, direction * 7))
-    else {
-      const next = addDays(cursor, direction)
-      setCursor(next)
-      setSelected(next)
-    }
+    // El día elegido acompaña al periodo que se ve: si se quedara atrás, el
+    // panel (y «crear aquí») hablaría de un día que ya no está en pantalla.
+    const next =
+      mode === 'mes'
+        ? addMonths(isSameMonth(selected, cursor) ? selected : cursor, direction)
+        : addDays(mode === 'semana' ? selected : cursor, direction * (mode === 'semana' ? 7 : 1))
+    setCursor(next)
+    setSelected(next)
   }
 
   const heading = useMemo(() => {
     if (mode === 'mes') return formatMonthYear(cursor)
-    if (mode === 'dia') return formatDayMonth(cursor, true)
+    if (mode === 'dia') return formatDayMonth(cursor)
     const start = startOfWeek(cursor, settings.weekStartsOn)
     const end = addDays(start, 6)
     const a = parseDay(start)
@@ -149,6 +157,13 @@ export function CalendarView() {
       ? `${a.getDate()} – ${b.getDate()} de ${MONTHS_LONG[b.getMonth()]}`
       : `${a.getDate()} ${MONTHS_LONG[a.getMonth()].slice(0, 3)} – ${b.getDate()} ${MONTHS_LONG[b.getMonth()].slice(0, 3)}`
   }, [mode, cursor, settings.weekStartsOn])
+  /** Título para el iPhone, donde el entero no cabe junto a las flechas. */
+  const shortHeading =
+    mode === 'dia'
+      ? `${WEEKDAYS_LONG[parseDay(cursor).getDay()].slice(0, 3)} ${formatShort(cursor)}`
+      : mode === 'mes'
+        ? `${MONTHS_LONG[parseDay(cursor).getMonth()].slice(0, 3)} ${parseDay(cursor).getFullYear()}`
+        : null
 
   return (
     <Page>
@@ -170,8 +185,17 @@ export function CalendarView() {
         toolbar={
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center justify-between gap-2 sm:gap-3 md:justify-start md:gap-4 min-w-0">
-              <h2 className="text-[1.25rem] sm:text-[1.5rem] font-bold tracking-[-0.015em] first-letter:uppercase truncate">
-                {heading}
+              <h2 className="text-[1.25rem] sm:text-[1.5rem] font-bold tracking-[-0.015em] first-letter:uppercase truncate" aria-label={heading}>
+                {shortHeading ? (
+                  <>
+                    <span className={mode === 'mes' ? 'max-[379px]:hidden' : 'max-sm:hidden'}>{heading}</span>
+                    <span aria-hidden className={mode === 'mes' ? 'min-[380px]:hidden' : 'sm:hidden'}>
+                      {shortHeading}
+                    </span>
+                  </>
+                ) : (
+                  heading
+                )}
               </h2>
               <div
                 data-liquid="off"
@@ -197,7 +221,7 @@ export function CalendarView() {
               value={mode}
               onChange={(next) => {
                 setMode(next)
-                if (next === 'dia') setCursor(selected)
+                setCursor(selected)
               }}
               options={[
                 { value: 'mes', label: 'Mes' },
@@ -251,6 +275,7 @@ export function CalendarView() {
               onDragStart={dnd.start}
               colorOf={colorOf}
               drag={dnd.drag}
+              classes={classesFor(cursor)}
               expanded
             />
           )}
@@ -273,6 +298,11 @@ export function CalendarView() {
               onDragStart={dnd.start}
               colorOf={colorOf}
               drag={dnd.drag}
+              classes={classesFor(selected)}
+              onShowDay={() => {
+                setCursor(selected)
+                setMode('dia')
+              }}
             />
           )}
           {unplanned.length > 0 && (
@@ -621,7 +651,7 @@ function WeekColumns({
               aria-pressed={day === selected}
               data-drop-day={day}
               className={cx(
-                'flex flex-col text-left p-2.5 min-h-[9rem]',
+                'flex flex-col text-left p-2.5 min-h-[9rem] lg:min-h-[21rem]',
                 'border-b border-r border-hairline last:border-r-0',
                 'transition-colors duration-150',
                 day === selected ? 'bg-accent-quiet' : 'hover:bg-fill/60',
@@ -649,15 +679,94 @@ function WeekColumns({
                       key={`${item.kind}-${item.id}`}
                       item={item}
                       subject={subjects.get(item.subjectId ?? '')}
+                      roomy
                     />
                   ))
                 )}
               </span>
+
+              {/* iPad y ordenador: qué clases hay ese día, en pequeño. */}
+              <DayClasses classes={classesOn([...subjects.values()], date.getDay())} />
             </button>
           )
         })}
       </div>
     </div>
+  )
+}
+
+function DayClasses({ classes }: { classes: ClassSlot[] }) {
+  if (classes.length === 0) return null
+  return (
+    <span className="max-lg:hidden mt-auto pt-3 block">
+      <span className="block text-[0.6875rem] text-ink-3 tabular-nums whitespace-nowrap mb-1">
+        {classes[0].slot.start}–{classes[classes.length - 1].slot.end}
+      </span>
+      <span className="flex flex-wrap gap-1">
+        {classes.map(({ subject, slot }) => (
+          <span
+            key={slot.id}
+            title={`${slot.start} – ${slot.end} · ${subject.name}`}
+            className="rounded-[6px] px-1.5 py-0.5 text-[0.625rem] font-bold leading-tight max-w-full truncate"
+            style={{ background: quietVar(subject.color), color: colorVar(subject.color) }}
+          >
+            {subject.shortName}
+          </span>
+        ))}
+      </span>
+    </span>
+  )
+}
+
+/** Las clases de un día, con la que está en curso señalada. */
+function ScheduleCard({ classes, isToday }: { classes: ClassSlot[]; isToday: boolean }) {
+  const minute = useMinuteClock()
+  const now = new Date(minute * 60_000)
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  return (
+    <section aria-label="Horario del día" className="min-w-0">
+      <h3 className="px-1 mb-2.5 text-[1.125rem] font-bold tracking-[-0.012em]">Horario</h3>
+      <ul className="card overflow-hidden">
+        {classes.map(({ subject, slot, start, end }, i) => {
+          const current = isToday && minutes >= start && minutes < end
+          const past = isToday && minutes >= end
+          const room = slot.room ?? subject.room
+          return (
+            <li key={slot.id} className={cx(i > 0 && 'inset-separator')}>
+              <a
+                href={hrefFor('asignaturas', { id: subject.id })}
+                className={cx(
+                  'flex items-start gap-2.5 pl-2 pr-3 py-2.5 active:bg-fill hover:bg-fill/50 transition-colors duration-150',
+                  past && 'opacity-55',
+                )}
+              >
+                <span className="w-[4.5rem] shrink-0 pt-px text-right text-[0.8125rem] tabular-nums leading-snug">
+                  <span className="block font-semibold text-ink-2">{slot.start}</span>
+                  <span className="block text-ink-3">{slot.end}</span>
+                </span>
+                <span
+                  aria-hidden
+                  className="w-[3px] self-stretch rounded-full shrink-0"
+                  style={{ background: colorVar(subject.color) }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className={cx('block text-[0.9375rem] leading-snug text-ink', current && 'font-semibold')}>
+                    {subject.name}
+                  </span>
+                  {(current || room) && (
+                    <span className="block text-[0.75rem] text-ink-3 mt-0.5 truncate">
+                      {current && <span className="font-semibold text-accent">Ahora</span>}
+                      {current && room && ' · '}
+                      {room}
+                    </span>
+                  )}
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
@@ -675,6 +784,8 @@ function DayPanel({
   onDragStart,
   colorOf,
   drag,
+  classes,
+  onShowDay,
   expanded,
 }: {
   day: string
@@ -686,6 +797,10 @@ function DayPanel({
   onDragStart: ReturnType<typeof useDragToDay>['start']
   colorOf: (subjectId?: string) => string
   drag: DragState | null
+  /** Clases del horario de ese día de la semana. */
+  classes: ClassSlot[]
+  /** Pasa a la vista de día, con el horario completo. */
+  onShowDay?: () => void
   expanded?: boolean
 }) {
   const { data } = useStore()
@@ -694,94 +809,111 @@ function DayPanel({
   const date = parseDay(day)
 
   return (
-    <section className={cx('min-w-0 xl:sticky xl:top-20', expanded && 'xl:static')}>
-      <div className="flex items-end justify-between gap-3 px-1 mb-2.5">
-        <div className="min-w-0">
-          <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-ink-3">
-            {isToday ? 'Hoy' : WEEKDAYS_LONG[date.getDay()]}
-          </p>
-          <h2 className="text-[1.375rem] font-bold tracking-[-0.014em] leading-tight">
-            {date.getDate()} de {MONTHS_LONG[date.getMonth()]}
-          </h2>
+    <div className={cx('min-w-0', expanded && classes.length > 0 && 'grid grid-cols-1 gap-6 md:grid-cols-2 items-start')}>
+      <section className={cx('min-w-0 xl:sticky xl:top-20', expanded && 'xl:static')}>
+        {/* En la vista de día, la fecha ya es el título de la pantalla. */}
+        {expanded && classes.length > 0 && (
+          <h3 className="px-1 mb-2.5 text-[1.125rem] font-bold tracking-[-0.012em]">Apuntado</h3>
+        )}
+        <div className={cx('flex items-end justify-between gap-3 px-1 mb-2.5', expanded && 'hidden')}>
+          <div className="min-w-0">
+            <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-ink-3">
+              {isToday ? 'Hoy' : WEEKDAYS_LONG[date.getDay()]}
+            </p>
+            <h2 className="text-[1.375rem] font-bold tracking-[-0.014em] leading-tight">
+              {date.getDate()} de {MONTHS_LONG[date.getMonth()]}
+            </h2>
+          </div>
         </div>
-      </div>
 
-      <div className="card overflow-hidden">
-        {items.length === 0 ? (
-          <EmptyState
-            compact
-            icon={<ListPlus className="size-5" />}
-            title="Nada este día"
-            description="Crea una tarea, un examen o un evento con esta fecha ya puesta."
-          />
-        ) : (
-          <ul>
-            {items.map((item, i) => {
-              const subject = subjects.get(item.subjectId ?? '')
-              const color = subject ? colorVar(subject.color) : 'var(--c-ink-3)'
-              const exam = item.kind === 'examen' ? data.exams.find((e) => e.id === item.id) : null
-              const editable = true
-              const draggable = item.kind === 'tarea' && !item.done
+        {!expanded && classes.length > 0 && (
+          <button
+            type="button"
+            onClick={onShowDay}
+            className="pressable w-full flex items-center gap-2 min-h-11 px-3.5 mb-2.5 rounded-[14px] bg-fill text-left text-[0.875rem] text-ink-2"
+          >
+            <span className="flex-1 min-w-0 truncate tabular-nums">
+              {classes.length} {classes.length === 1 ? 'clase' : 'clases'} · {classes[0].slot.start}–
+              {classes[classes.length - 1].slot.end}
+            </span>
+            <span className="shrink-0 font-semibold text-accent">Ver horario</span>
+          </button>
+        )}
 
-              const body = (
-                <>
-                  {/* Hora a la izquierda y barra de color, como la agenda de iOS. */}
-                  <span className="w-[4.5rem] shrink-0 pt-px text-right whitespace-nowrap">
-                    {item.time ? (
-                      <span className="text-[0.8125rem] font-semibold tabular-nums text-ink-2">
-                        {item.time}
-                      </span>
-                    ) : (
-                      <span className="text-[0.75rem] font-medium text-ink-3">
-                        todo el día
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cx('w-[3px] self-stretch rounded-full shrink-0', item.done && 'opacity-40')}
-                    style={{ background: color }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={cx(
-                        'text-[0.9375rem] leading-snug',
-                        item.done ? 'text-ink-3' : 'text-ink',
-                        item.kind === 'examen' && 'font-semibold',
+        <div className="card overflow-hidden">
+          {items.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<ListPlus className="size-5" />}
+              title="Nada apuntado"
+              description="Crea una tarea, un examen o un evento con esta fecha ya puesta."
+            />
+          ) : (
+            <ul>
+              {items.map((item, i) => {
+                const subject = subjects.get(item.subjectId ?? '')
+                const color = subject ? colorVar(subject.color) : 'var(--c-ink-3)'
+                const exam = item.kind === 'examen' ? data.exams.find((e) => e.id === item.id) : null
+                const draggable = item.kind === 'tarea' && !item.done
+
+                const body = (
+                  <>
+                    {/* Hora a la izquierda y barra de color, como la agenda de iOS. */}
+                    <span className="w-[4.5rem] shrink-0 pt-px text-right whitespace-nowrap">
+                      {item.time ? (
+                        <span className="text-[0.8125rem] font-semibold tabular-nums text-ink-2">
+                          {item.time}
+                        </span>
+                      ) : (
+                        <span className="text-[0.75rem] font-medium text-ink-3">
+                          todo el día
+                        </span>
                       )}
-                    >
-                      {item.title}
-                    </p>
-                    <p className="text-[0.75rem] text-ink-3 mt-0.5 truncate">
-                      {item.done ? (item.kind === 'examen' ? 'Hecho' : 'Hecha') : KIND_STYLE[item.kind].label}
-                      {subject && ` · ${subject.name}`}
-                    </p>
-                    {exam?.topics && (
-                      <p className="text-[0.75rem] text-ink-2 mt-1 leading-relaxed">
-                        {exam.topics}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cx('w-[3px] self-stretch rounded-full shrink-0', item.done && 'opacity-40')}
+                      style={{ background: color }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cx(
+                          'text-[0.9375rem] leading-snug',
+                          item.done ? 'text-ink-3' : 'text-ink',
+                          item.kind === 'examen' && 'font-semibold',
+                        )}
+                      >
+                        {item.title}
                       </p>
-                    )}
-                  </div>
-                  {item.done && <Check className="size-4 text-ok shrink-0 mt-0.5" strokeWidth={2.6} />}
-                </>
-              )
+                      <p className="text-[0.75rem] text-ink-3 mt-0.5 truncate">
+                        {item.done ? (item.kind === 'examen' ? 'Hecho' : 'Hecha') : KIND_STYLE[item.kind].label}
+                        {subject && ` · ${subject.name}`}
+                      </p>
+                      {exam?.topics && (
+                        <p className="text-[0.75rem] text-ink-2 mt-1 leading-relaxed">
+                          {exam.topics}
+                        </p>
+                      )}
+                    </div>
+                    {item.done && <Check className="size-4 text-ok shrink-0 mt-0.5" strokeWidth={2.6} />}
+                  </>
+                )
 
-              return (
-                <li
-                  key={item.id}
-                  className={cx(
-                    i > 0 && 'inset-separator',
-                    'relative flex items-center',
-                    drag?.taskId === item.id && 'opacity-40',
-                  )}
-                  // Las tareas se pueden llevar a otro día arrastrando.
-                  onPointerDown={
-                    draggable
-                      ? onDragStart({ id: item.id, title: item.title }, colorOf(item.subjectId))
-                      : undefined
-                  }
-                >
-                  {editable ? (
+                return (
+                  <li
+                    key={item.id}
+                    className={cx(
+                      i > 0 && 'inset-separator',
+                      'relative flex items-center',
+                      drag?.taskId === item.id && 'opacity-40',
+                    )}
+                    // Las tareas se pueden llevar a otro día arrastrando.
+                    onPointerDown={
+                      draggable
+                        ? onDragStart({ id: item.id, title: item.title }, colorOf(item.subjectId))
+                        : undefined
+                    }
+                  >
                     <button
                       type="button"
                       onClick={() => onOpen(item)}
@@ -790,40 +922,39 @@ function DayPanel({
                     >
                       {body}
                     </button>
-                  ) : (
-                    <div className="flex-1 min-w-0 flex items-start gap-3 px-4 py-3">{body}</div>
-                  )}
-                  {draggable && (
-                    <span
-                      data-drag-handle
-                      aria-hidden
-                      title="Arrastra a otro día"
-                      className="grid place-items-center size-9 mr-1 shrink-0 text-ink-3 touch-none cursor-grab active:cursor-grabbing"
-                    >
-                      <GripVertical className="size-4" strokeWidth={2.2} />
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+                    {draggable && (
+                      <span
+                        data-drag-handle
+                        aria-hidden
+                        title="Arrastra a otro día"
+                        className="grid place-items-center size-9 mr-1 shrink-0 text-ink-3 touch-none cursor-grab active:cursor-grabbing"
+                      >
+                        <GripVertical className="size-4" strokeWidth={2.2} />
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
 
-      <div className="flex flex-wrap gap-2 mt-3 px-1">
-        <Button size="sm" onClick={() => onCreate('tarea')}>
-          <Plus className="size-3.5" strokeWidth={2.6} />
-          Tarea
-        </Button>
-        <Button size="sm" onClick={() => onCreate('examen')}>
-          <Plus className="size-3.5" strokeWidth={2.6} />
-          Examen
-        </Button>
-        <Button size="sm" onClick={() => onCreate('evento')}>
-          <Plus className="size-3.5" strokeWidth={2.6} />
-          Evento
-        </Button>
-      </div>
-    </section>
+        <div className="flex flex-wrap gap-2 mt-3 px-1">
+          <Button size="sm" onClick={() => onCreate('tarea')}>
+            <Plus className="size-3.5" strokeWidth={2.6} />
+            Tarea
+          </Button>
+          <Button size="sm" onClick={() => onCreate('examen')}>
+            <Plus className="size-3.5" strokeWidth={2.6} />
+            Examen
+          </Button>
+          <Button size="sm" onClick={() => onCreate('evento')}>
+            <Plus className="size-3.5" strokeWidth={2.6} />
+            Evento
+          </Button>
+        </div>
+      </section>
+      {expanded && classes.length > 0 && <ScheduleCard classes={classes} isToday={isToday} />}
+    </div>
   )
 }

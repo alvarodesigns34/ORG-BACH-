@@ -149,6 +149,17 @@
   right: 4px;
 }
 
+/* iPhone: abajo están la planta, «Planear vuelo» y el cuadro del vuelo, que
+   tapaban la atribución de OpenStreetMap (y su licencia pide que se vea).
+   Va arriba a la derecha, bajo los controles. */
+@media (max-width: 639px) {
+  .study-root .maplibregl-ctrl-bottom-right {
+    top: calc(max(env(safe-area-inset-top, 0px), var(--app-top, 0px)) + 148px);
+    bottom: auto;
+    right: 10px;
+  }
+}
+
 /* --- Origen: punto con pulso, como «tu ubicación» --- */
 .fm-origin {
   position: relative;

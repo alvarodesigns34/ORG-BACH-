@@ -47,7 +47,8 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
   const [title, setTitle] = useState('')
   const [progress, setProgress] = useState('')
   const [touchedTitle, setTouchedTitle] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  /** Qué falla y en qué campo: el aviso sale junto al que hay que corregir. */
+  const [error, setError] = useState<{ field: 'meta' | 'nombre'; text: string } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   useEffect(() => {
@@ -89,19 +90,19 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
 
   const submit = () => {
     if (!Number.isFinite(parsedTarget) || parsedTarget <= 0) {
-      setError('Escribe la cifra a la que quieres llegar.')
+      setError({ field: 'meta', text: 'Escribe la cifra a la que quieres llegar.' })
       return
     }
     if (kind === 'tareas' && !Number.isInteger(parsedTarget)) {
-      setError('Escribe un número entero de tareas.')
+      setError({ field: 'meta', text: 'Escribe un número entero de tareas.' })
       return
     }
     if (kind === 'media' && parsedTarget > settings.gradeScale.max) {
-      setError(`La nota objetivo no puede superar ${settings.gradeScale.max}.`)
+      setError({ field: 'meta', text: `La nota objetivo no puede superar ${settings.gradeScale.max}.` })
       return
     }
     if (!title.trim()) {
-      setError('El objetivo necesita un nombre.')
+      setError({ field: 'nombre', text: 'El objetivo necesita un nombre.' })
       return
     }
 
@@ -196,7 +197,6 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
                 <Select
                   id={id}
                   aria-describedby={describedBy}
-                  className="max-w-[20rem]"
                   value={term}
                   onChange={(e) => setTerm(e.target.value as '' | TermId)}
                 >
@@ -212,7 +212,7 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Meta" required hint={spec.hint}>
+            <Field label="Meta" required hint={spec.hint} error={error?.field === 'meta' ? error.text : null}>
               {({ id, describedBy }) => (
                 <NumberInput
                   id={id}
@@ -221,7 +221,10 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
                   suffix={spec.suffix || undefined}
                   placeholder={kind === 'media' ? '9' : kind === 'estudio' ? '2' : '8'}
                   value={target}
-                  onChange={(e) => setTarget(e.target.value)}
+                  onChange={(e) => {
+                    setTarget(e.target.value)
+                    if (error) setError(null)
+                  }}
                 />
               )}
             </Field>
@@ -264,7 +267,7 @@ export function GoalEditor({ open, onClose, goal }: GoalEditorProps) {
             )}
           </div>
 
-          <Field label="Nombre" required error={error}>
+          <Field label="Nombre" required error={error?.field === 'nombre' ? error.text : null}>
             {({ id, describedBy }) => (
               <Input
                 id={id}

@@ -108,4 +108,19 @@ describe('detectAlerts', () => {
     })
     assert.equal(alerts.some((a) => a.id === 'acumulacion-examenes'), false)
   })
+
+  it('la nota entera del boletín cumple el objetivo: no avisa', () => {
+    const run = (final: number) =>
+      detectAlerts({
+        tasks: [],
+        exams: [],
+        subjects: [subj('mat', 'Matemáticas', { targetGrade: 8 })],
+        results: new Map([['mat', { ...resultWith(7.62), report: { final, average: 7.62 } }]]),
+        scale: SCALE,
+        today: '2026-11-18',
+        examAlertDays: 5,
+      }).some((a) => a.id === 'objetivo-asignatura')
+    assert.equal(run(8), false)
+    assert.equal(run(7), true)
+  })
 })

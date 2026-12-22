@@ -14,7 +14,7 @@
 
 import { normalize } from '../domain/tasks.ts'
 import { addDays, formatDayMonth } from '../domain/dates.ts'
-import { globalAverage, requiredGrade, round, subjectResult } from '../domain/grades.ts'
+import { globalAverage, requiredGrade, round, subjectResult, targetMet } from '../domain/grades.ts'
 import { activeSession, currentAirport, layoverPoints, layoversTaken, remainingMs } from '../domain/flights.ts'
 import { minutesBetween, studyBeforeExams, studyStreak } from '../domain/study.ts'
 import { clockOf, isExamOver } from '../domain/exams.ts'
@@ -1189,7 +1189,12 @@ export function buildContext(data: AppData, today: string, now: Date = new Date(
           ? {
               needed: r2(need.needed),
               remaining_pct: r2(need.remainingPercent),
-              status: need.status,
+              // Con el boletín cerrado y el objetivo cumplido, decir solo
+              // «sin_restante» sonaba a que se había quedado corto.
+              status:
+                need.status === 'sin_restante' && targetMet(current, s.targetGrade ?? 0, scale)
+                  ? 'ya_conseguido'
+                  : need.status,
             }
           : null,
       }

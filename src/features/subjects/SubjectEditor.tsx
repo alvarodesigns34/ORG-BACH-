@@ -45,6 +45,7 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
   const [categories, setCategories] = useState<GradeCategory[]>([])
   const [schedule, setSchedule] = useState<ScheduleSlot[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [scheduleError, setScheduleError] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   useEffect(() => {
@@ -65,6 +66,7 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
     setCategories(subject ? subject.categories.map((c) => ({ ...c })) : [])
     setSchedule(subject ? subject.schedule.map((slot) => ({ ...slot })) : [])
     setError(null)
+    setScheduleError(false)
     // `existing` cambia con cada guardado; incluirlo reiniciaría el formulario
     // en mitad de la edición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,6 +80,17 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
   const submit = () => {
     if (!name.trim()) {
       setError('La asignatura necesita un nombre.')
+      return
+    }
+
+    // Guardar descarta las franjas sin sentido. Las que están a medias se
+    // quitan sin más, pero una con las horas cruzadas es una errata: antes la
+    // clase desaparecía del horario sin que nadie lo dijera.
+    if (schedule.some((slot) => slot.start && slot.end && slot.end <= slot.start)) {
+      setScheduleError(true)
+      requestAnimationFrame(() =>
+        document.getElementById('horario-error')?.scrollIntoView({ block: 'center' }),
+      )
       return
     }
 
@@ -297,7 +310,7 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
                         aria-label="Empieza"
                         value={slot.start}
                         onChange={(e) => patch({ start: e.target.value })}
-                        className="h-9 w-[5.25rem] shrink-0 rounded-[9px] bg-raised px-2 text-[0.9375rem] tabular-nums text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="h-9 w-[5.25rem] shrink-0 rounded-[9px] bg-raised px-2 [&::-webkit-calendar-picker-indicator]:hidden text-[0.9375rem] tabular-nums text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       />
                       <span aria-hidden className="text-ink-3">
                         –
@@ -308,7 +321,7 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
                         value={slot.end}
                         aria-invalid={!!slot.end && !!slot.start && slot.end <= slot.start}
                         onChange={(e) => patch({ end: e.target.value })}
-                        className="h-9 w-[5.25rem] shrink-0 rounded-[9px] bg-raised px-2 text-[0.9375rem] tabular-nums text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-[invalid=true]:text-danger"
+                        className="h-9 w-[5.25rem] shrink-0 rounded-[9px] bg-raised px-2 [&::-webkit-calendar-picker-indicator]:hidden text-[0.9375rem] tabular-nums text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-[invalid=true]:text-danger"
                       />
                       <IconButton
                         label="Quitar franja"
@@ -321,6 +334,12 @@ export function SubjectEditor({ open, onClose, subject }: SubjectEditorProps) {
                   )
                 })}
               </ul>
+            )}
+
+            {scheduleError && schedule.some((slot) => slot.start && slot.end && slot.end <= slot.start) && (
+              <p id="horario-error" role="alert" className="px-4 text-[0.8125rem] text-danger">
+                Hay una clase que termina antes de empezar: revisa la hora en rojo.
+              </p>
             )}
 
             <div>

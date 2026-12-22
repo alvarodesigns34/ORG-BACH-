@@ -35,7 +35,7 @@ import {
   relativeDay,
   toDay,
 } from '@/domain/dates'
-import { formatGrade, numeralTone } from '@/domain/grades'
+import { formatGrade, gradeFigure, numeralTone, type SubjectResult } from '@/domain/grades'
 import { colorVar, quietVar } from '@/domain/palette'
 import { classesOn, dayStatus, formatMinutes } from '@/domain/schedule'
 import { gradeTimeline } from '@/domain/stats'
@@ -56,6 +56,7 @@ import {
   useGoalsProgress,
   useMinuteClock,
   useSubjectMap,
+  useSubjectResults,
   useSubjects,
   useTaskSummary,
   usePendingExams,
@@ -421,13 +422,14 @@ function TodaySummary({
           role="listitem"
           href={cell.href}
           className={cx(
-            'pressable group relative min-w-0 flex flex-col gap-1 px-3.5 sm:px-5 py-3.5 sm:py-4 active:bg-fill transition-colors',
+            'pressable group relative min-w-0 flex flex-col gap-1 px-3.5 max-[359px]:px-3 sm:px-5 py-3.5 sm:py-4 active:bg-fill transition-colors',
             i > 0 && 'today-summary-cell',
           )}
         >
           <span className="flex items-center gap-1.5 min-w-0">
-            {/* Iconos en el color principal: tres colores en una fila era arcoíris. */}
-            <cell.icon aria-hidden className="size-[15px] shrink-0 text-accent" strokeWidth={2.4} />
+            {/* Iconos en el color principal: tres colores en una fila era arcoíris.
+                En pantallas de 320 pt no caben icono y rótulo: manda el rótulo. */}
+            <cell.icon aria-hidden className="max-[359px]:hidden size-[15px] shrink-0 text-accent" strokeWidth={2.4} />
             <span className="text-[0.8125rem] font-semibold text-ink-2 truncate">{cell.label}</span>
           </span>
           <span className="flex items-baseline gap-1 min-w-0">
@@ -860,13 +862,13 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
         )}
       </div>
 
-      {/* --- iPad: lo que queda del día, en lista. La tarjeta es tan alta como
+      {/* --- iPad (también en vertical): lo que queda del día, en lista. La tarjeta es tan alta como
           «Para hoy» y sin esto quedaba un hueco vacío en medio. --- */}
       {(() => {
         const rest = classes.filter((c) => c.end > minutes && c.slot.id !== focus?.slot.id).slice(0, 4)
         if (rest.length === 0) return null
         return (
-          <ul className="max-lg:hidden mt-5 flex flex-col" aria-label="Siguientes clases">
+          <ul className="max-md:hidden mt-5 flex flex-col" aria-label="Siguientes clases">
             {rest.map((item) => (
               <li
                 key={item.slot.id}
@@ -921,12 +923,18 @@ function NowWidget({ hasSubjects }: { hasSubjects: boolean }) {
             )
           })}
           {minutes > first && minutes < last && (
+            // Dos muescas, arriba y abajo: una línea entera tapaba la
+            // abreviatura de la clase en curso.
             <motion.div
-              className="absolute -inset-y-1.5 w-[2.5px] -ml-[1.25px] rounded-full bg-ink shadow-[0_0_0_2px_var(--pane-solid)]"
+              className="absolute -inset-y-1.5 w-[3px] -ml-[1.5px] flex flex-col justify-between"
               initial={false}
               animate={{ left: pct(minutes) }}
               transition={spring.smooth}
-            />
+            >
+              {[0, 1].map((n) => (
+                <span key={n} className="block h-3 rounded-full bg-ink shadow-[0_0_0_2px_var(--pane-solid)]" />
+              ))}
+            </motion.div>
           )}
         </div>
         <div className="flex justify-between text-[0.6875rem] font-medium text-ink-3 tabular-nums mt-1.5">
@@ -975,16 +983,18 @@ function TodayWidget({
   const rest = pending - TODAY_LIMIT
   // El repaso que toca hoy para los exámenes cercanos (el mismo plan que se
   // ve en Exámenes): una fila que despega un vuelo con ese tiempo.
+  // Solo exámenes por hacer: ni los de hoy ya pasados ni los de asignaturas
+  // archivadas.
+  const pendingExams = usePendingExams()
   const prep = useMemo(() => {
     const list: { exam: Exam; minutes: number }[] = []
-    for (const exam of data.exams) {
-      if (exam.gradeEntryId || exam.date < today) continue
+    for (const exam of pendingExams) {
       const plan = examPlan(exam, data.sessions, data.exams, today)
       if (plan.daysLeft > PREP_WINDOW_DAYS || plan.todayLeft <= 0) continue
       list.push({ exam, minutes: plan.todayLeft })
     }
     return list.sort((a, b) => a.exam.date.localeCompare(b.exam.date)).slice(0, 2)
-  }, [data.exams, data.sessions, today])
+  }, [pendingExams, data.exams, data.sessions, today])
   const prepRows = prep.length > 0 && (
     <ul className="border-t border-hairline">
       {prep.map(({ exam, minutes }) => {
@@ -996,7 +1006,7 @@ function TodayWidget({
               className="flex items-center gap-3 px-4 py-2.5 active:bg-fill"
             >
               <PlaneTakeoff aria-hidden className="size-4 shrink-0 text-accent" strokeWidth={2.2} />
-              <span className="min-w-0 flex-1 text-[0.875rem] text-ink-2 truncate">
+              <span className="min-w-0 flex-1 text-[0.875rem] text-ink-2 leading-snug line-clamp-2">
                 <b className="font-semibold text-ink tabular-nums">{minutes} min</b> para{' '}
                 {subject?.name ?? exam.title}
                 <span className="text-ink-3"> · examen {relativeDay(exam.date, today).toLowerCase()}</span>
@@ -1134,6 +1144,19 @@ function AverageWidget() {
     () => gradeTimeline(subjects, data.grades, scale, settings.averageMode, settings.activeTerm),
     [subjects, data.grades, scale, settings.averageMode, settings.activeTerm],
   )
+  const results = useSubjectResults(settings.activeTerm)
+  // iPad y ordenador: la tarjeta es tan alta como la de exámenes. Ahí caben
+  // las asignaturas con su nota, de más baja a más alta: lo que hay que mirar
+  // primero va arriba.
+  const rows = useMemo(
+    () =>
+      subjects
+        .map((subject) => ({ subject, result: results.get(subject.id) }))
+        .filter((r): r is { subject: Subject; result: SubjectResult } => !!r.result && r.result.average !== null)
+        .sort((a, b) => (a.result.average ?? 0) - (b.result.average ?? 0))
+        .slice(0, 5),
+    [subjects, results],
+  )
   const tone = numeralTone(average, scale)
   const color =
     tone === 'danger' ? 'var(--c-danger)' : tone === 'warn' ? 'var(--c-warn)' : 'var(--c-accent-fill)'
@@ -1156,6 +1179,28 @@ function AverageWidget() {
             {average === null ? 'Sin notas todavía' : term}
           </span>
         </span>
+        {rows.length > 1 && (
+          <span className="max-md:hidden flex flex-col gap-2 mt-4" role="list" aria-label="Asignaturas, de menor a mayor nota">
+            {rows.map(({ subject, result }) => {
+              const figure = gradeFigure(result, scale)
+              const rowTone = numeralTone(figure.tone, scale)
+              return (
+                <span key={subject.id} role="listitem" className="flex items-center gap-2 text-[0.8125rem] min-w-0">
+                  <span aria-hidden className="size-2 rounded-full shrink-0" style={{ background: colorVar(subject.color) }} />
+                  <span className="flex-1 min-w-0 truncate text-ink-2">{subject.name}</span>
+                  <span
+                    className={cx(
+                      'font-semibold tabular-nums shrink-0',
+                      rowTone === 'danger' ? 'text-danger' : rowTone === 'warn' ? 'text-warn' : 'text-ink',
+                    )}
+                  >
+                    {figure.main}
+                  </span>
+                </span>
+              )
+            })}
+          </span>
+        )}
         {timeline.length >= 2 && (
           <Sparkline values={timeline.map((p) => p.average)} color={color} className="mt-3" />
         )}
@@ -1211,6 +1256,27 @@ function GoalsWidget() {
                       stroke={stroke}
                       color={subject ? colorVar(subject.color) : fallback[i]}
                     />
+                  </span>
+                )
+              })}
+            </span>
+            <span className="max-md:hidden flex flex-col gap-2 mt-4" aria-hidden>
+              {top.map(({ goal, progress }, i) => {
+                const subject = goal.subjectId ? subjects.get(goal.subjectId) : undefined
+                return (
+                  <span key={goal.id} className="flex items-start gap-2 text-[0.8125rem] leading-snug min-w-0">
+                    <span
+                      className="size-2 mt-[0.3rem] rounded-full shrink-0"
+                      style={{ background: subject ? colorVar(subject.color) : fallback[i] }}
+                    />
+                    <span className="flex-1 min-w-0 line-clamp-2 text-ink-2">{goal.title}</span>
+                    {progress.done ? (
+                      <Check className="size-3.5 mt-0.5 text-ok shrink-0" strokeWidth={3} />
+                    ) : (
+                      <span className="font-semibold tabular-nums text-ink shrink-0">
+                        {Math.round(progress.percent)}&nbsp;%
+                      </span>
+                    )}
                   </span>
                 )
               })}

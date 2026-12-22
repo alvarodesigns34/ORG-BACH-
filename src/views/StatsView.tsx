@@ -336,7 +336,7 @@ function Stat({
         )}
       </dt>
       <dd className="mt-2 flex items-baseline gap-x-2 min-w-0 max-sm:flex-wrap">
-        <Numeral value={value} size="sm" tone={tone} />
+        <Numeral value={value} size="sm" tone={tone} className="whitespace-nowrap" />
         {hint && <span className="text-[0.6875rem] text-ink-3 truncate">{hint}</span>}
       </dd>
     </div>

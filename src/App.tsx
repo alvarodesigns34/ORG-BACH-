@@ -135,6 +135,11 @@ function Shell() {
     () => ({ openCreate, openAssistant, openSearch, openQuickCapture, hasSubjects }),
     [openCreate, openAssistant, openSearch, openQuickCapture, hasSubjects],
   )
+  // Lo que se abre desde el buscador. `open` va aparte del id para que el
+  // editor conserve sus datos mientras se cierra.
+  const [found, setFound] = useState<{ kind: CreateKind; id: string; open: boolean } | null>(null)
+  const openItem = useCallback((kind: CreateKind, id: string) => setFound({ kind, id, open: true }), [])
+  const closeItem = useCallback(() => setFound((f) => f && { ...f, open: false }), [])
   const closeCreate = useCallback(() => setCreating(null), [])
 
   // La sincronización arranca dentro del proveedor: necesita el puente con el
@@ -250,6 +255,18 @@ function Shell() {
       <ExamEditor open={creating === 'examen'} onClose={closeCreate} />
       <GradeEditor open={creating === 'nota'} onClose={closeCreate} />
       <EventEditor open={creating === 'evento'} onClose={closeCreate} />
+      {found?.kind === 'tarea' && (
+        <TaskEditor open={found.open} onClose={closeItem} task={data.tasks.find((t) => t.id === found.id)} />
+      )}
+      {found?.kind === 'examen' && (
+        <ExamEditor open={found.open} onClose={closeItem} exam={data.exams.find((e) => e.id === found.id)} />
+      )}
+      {found?.kind === 'nota' && (
+        <GradeEditor open={found.open} onClose={closeItem} grade={data.grades.find((g) => g.id === found.id)} />
+      )}
+      {found?.kind === 'evento' && (
+        <EventEditor open={found.open} onClose={closeItem} event={data.events.find((e) => e.id === found.id)} />
+      )}
       {searchLoaded && (
         <Suspense fallback={null}>
           <CommandPalette
@@ -257,6 +274,7 @@ function Shell() {
             onClose={() => setSearchOpen(false)}
             onCreate={openCreate}
             onOpenAssistant={openAssistant}
+            onOpenItem={openItem}
           />
         </Suspense>
       )}

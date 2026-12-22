@@ -8,7 +8,7 @@
  * Lógica pura: no depende de React ni del DOM.
  */
 
-import { addDays, parseDay, today as todayISO } from './dates.ts'
+import { MONTHS_LONG, addDays, parseDay, today as todayISO } from './dates.ts'
 import { normalize } from './tasks.ts'
 import type { DateISO, ID, Priority, Subject, TimeHM } from './types.ts'
 
@@ -38,6 +38,8 @@ const WEEKDAY_MAP: Record<string, number> = {
   sabado: 6,
   sab: 6,
 }
+
+const MONTH_PREFIXES = MONTHS_LONG.map((month) => month.slice(0, 3))
 
 function nextWeekday(targetDow: number, today: DateISO): DateISO {
   const base = parseDay(today)
@@ -99,9 +101,10 @@ export function parseQuickTask(
 
   // 2. Duración estimada: 1h30, 1h 30m, 45m, 45 min, 2h
   work = work.replace(
-    /(?:^|\s)(\d{1,2})\s*h(?:oras?)?\s*(\d{1,2})\s*m(?:in(?:utos?)?)?(?=\s|$)/gi,
-    (_, h: string, m: string) => {
-      const total = Number(h) * 60 + Number(m)
+    /(?:^|\s)(\d{1,2})\s*h(?:oras?)?(?:\s*(\d{1,2})\s*m(?:in(?:utos?)?)?|([0-5]\d))(?=\s|$)/gi,
+    // Sin «m», los minutos van pegados («1h30»): en «2h 3 dic» el 3 es la fecha.
+    (_, h: string, m: string | undefined, glued: string | undefined) => {
+      const total = Number(h) * 60 + Number(m ?? glued)
       if (total > 0 && total <= 1440) estimatedMinutes = total
       return ' '
     },
@@ -182,6 +185,18 @@ export function parseQuickTask(
     }
     return candidate
   })
+  // Con el mes escrito: «15 de diciembre», «el 3 dic», «2 de marzo de 2027».
+  // Abreviado solo sin «de»; y «mar» queda fuera, que también es martes.
+  consumeDate(
+    /(?:^|\s)(?:para\s+)?(?:el\s+)?(?:d[ií]a\s+)?(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|ene|feb|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.?(?:\s+(?:de\s+)?(\d{4}))?(?=\s|$)/i,
+    (_full, d, monthWord, y) => {
+      const month = MONTH_PREFIXES.indexOf(normalize(monthWord).slice(0, 3)) + 1
+      const baseYear = Number(today.slice(0, 4))
+      const candidate = validCalendarDate(y ? Number(y) : baseYear, month, Number(d))
+      if (!y && (!candidate || candidate < today)) return validCalendarDate(baseYear + 1, month, Number(d))
+      return candidate
+    },
+  )
   // Día de la semana: «el viernes», «próximo lunes», «jueves»
   consumeDate(
     /(?:^|\s)(?:(?:para\s+)?(?:el\s+)?(?:pr[oó]ximo\s+)?)(domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)(?=\s|$)/i,

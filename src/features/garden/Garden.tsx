@@ -402,17 +402,17 @@ function PlayPlant({
         </p>
       )}
 
-      <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+      <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 max-[359px]:gap-1">
         <button
           type="button"
           onClick={water}
           disabled={watering}
-          className="glass-btn pressable h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-[0.875rem] font-semibold text-accent disabled:opacity-60"
+          className="glass-btn pressable h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 max-[359px]:pl-2 max-[359px]:pr-2.5 text-[0.875rem] font-semibold text-accent disabled:opacity-60"
         >
           <Droplets className="size-[18px]" strokeWidth={2.2} />
           Mimar
         </button>
-        <div role="radiogroup" aria-label="Maceta" className="hit-kids glass-btn h-10 rounded-full flex items-center gap-0.5 px-1">
+        <div role="radiogroup" aria-label="Maceta" className="hit-kids glass-btn h-10 rounded-full flex items-center gap-0.5 max-[359px]:gap-0 px-1">
           {POTS.map((p) => (
             <button
               key={p.id}
@@ -425,7 +425,7 @@ function PlayPlant({
                 setPot(p.id)
                 wiggle()
               }}
-              className="grid place-items-center size-8 rounded-full"
+              className="grid place-items-center size-8 max-[359px]:w-7 rounded-full"
             >
               <span
                 className={cx(
