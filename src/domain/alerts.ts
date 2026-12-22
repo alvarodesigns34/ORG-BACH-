@@ -8,7 +8,7 @@
 
 import { daysUntil, formatDuration, relativeDay } from './dates.ts'
 import { clockOf, isExamOver } from './exams.ts'
-import { formatGrade, round } from './grades.ts'
+import { formatGrade, targetMet } from './grades.ts'
 import type { SubjectResult } from './grades.ts'
 import { isOverdue } from './tasks.ts'
 import type { DateISO, Exam, GradeScale, Subject, Task } from './types.ts'
@@ -143,7 +143,7 @@ export function detectAlerts(input: AlertInput): Alert[] {
       (x): x is { subject: Subject; result: SubjectResult } =>
         !!x.result &&
         x.result.average !== null &&
-        round(x.result.average, scale.decimals) < round(x.subject.targetGrade ?? 0, scale.decimals),
+        !targetMet(x.result, x.subject.targetGrade ?? 0, scale),
     )
 
   if (below.length > 0) {

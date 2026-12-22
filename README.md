@@ -42,7 +42,7 @@ con los objetivos de una asignatura borrada, se arregló la entrada de decimales
 en Ajustes, se hizo consistente la confirmación al borrar y se ajustó el
 contraste de los textos secundarios en ambos temas.
 
-Hay **416 pruebas** sobre el dominio, el reductor, la persistencia, la fusión
+Hay **477 pruebas** sobre el dominio, el reductor, la persistencia, la fusión
 de la sincronización y el resumen diario. Recorren
 los casos que rompen este tipo de aplicaciones: pesos que no suman 100, notas
 sin peso junto a notas con peso, escalas distintas del 10, la nota del curso
@@ -363,8 +363,9 @@ interfaz):
   (Poznań, *maciej janasik*, dominio público vía radio aporee / Internet
   Archive), limpiado del ruido de fondo. La nota sola marca las escalas.
 - **Despegue rápido**: `#/estudio?despegar=25` (tecla `D`, accesos directos del
-  manifiesto, asistente) deja la cabina lista; despegar exige un toque, que es
-  también lo que Safari pide para poder encender el sonido.
+  manifiesto, asistente) despega directamente, sin pantalla intermedia. Si el
+  navegador no deja encender el sonido porque no hubo un toque antes (al abrir
+  un enlace guardado), lo enciende el primer toque en la cabina.
 
 **Lo que no es posible en una web.** Las *Live Activities* (y la Dynamic
 Island) son de ActivityKit, solo para apps nativas; una PWA no puede crearlas.
@@ -532,6 +533,11 @@ Inspirado en las apps de Apple: claro, tranquilo y con el contenido delante.
 - **Listas agrupadas**: títulos de sección fuera de las tarjetas, separadores
   que empiezan donde empieza el texto y filas con icono de color. Ajustes es
   una lista como la de iOS, con valores e interruptores en cada fila.
+- **Buscador** (`⌘K` o `/`): encuentra las palabras en cualquier orden, pone lo
+  pendiente y lo próximo primero, y abre lo encontrado en su editor.
+- **Horario en el calendario**: el modo Día enseña las clases junto a lo
+  apuntado, y Mes y Semana las resumen. Sale del horario semanal repetido: la
+  app no conoce los festivos.
 - **Calendario** con la vista de mes de iOS: números limpios, puntos de color
   (con forma distinta para los exámenes) y la agenda del día debajo.
 - **Títulos grandes** que se resumen en la barra superior al desplazarse, y

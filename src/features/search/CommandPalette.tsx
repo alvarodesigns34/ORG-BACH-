@@ -19,9 +19,11 @@ import {
 
 import { formatDuration, formatShort, relativeDay } from '@/domain/dates'
 import { formatGrade } from '@/domain/grades'
+import { toDecimalInput } from '@/domain/number'
 import { colorVar } from '@/domain/palette'
 import { parseQuickTask } from '@/domain/quickCapture'
-import { isDone, normalize } from '@/domain/tasks'
+import { isDone, matchesWords, normalize } from '@/domain/tasks'
+import { termName } from '@/domain/types'
 import { hrefFor, studyHref } from '@/router'
 import { useDispatch, useSettings, useStore, useToday } from '@/state/StoreProvider'
 import { useSubjectMap } from '@/state/selectors'
@@ -37,6 +39,8 @@ interface CommandPaletteProps {
   onClose: () => void
   onCreate: (kind: CreateKind) => void
   onOpenAssistant: () => void
+  /** Abre lo encontrado en su editor, sin salir de donde se está. */
+  onOpenItem: (kind: CreateKind, id: string) => void
 }
 
 interface PaletteItem {
@@ -44,7 +48,10 @@ interface PaletteItem {
   group: string
   label: string
   detail?: string
+  /** Atajo de teclado: en pantallas táctiles no se enseña. */
   badge?: string
+  /** Un dato del resultado (la nota): se enseña siempre. */
+  value?: string
   color?: string
   icon: ReactNode
   keywords: string
@@ -63,6 +70,7 @@ export function CommandPalette({
   onClose,
   onCreate,
   onOpenAssistant,
+  onOpenItem,
 }: CommandPaletteProps) {
   const { data } = useStore()
   const settings = useSettings()
@@ -89,6 +97,11 @@ export function CommandPalette({
     window.location.hash = hash.startsWith('#') ? hash.slice(1) : hash
   }
 
+  const openItem = (kind: CreateKind, id: string) => {
+    onClose()
+    onOpenItem(kind, id)
+  }
+
   const hasSubjects = useMemo(() => data.subjects.some((s) => !s.archived), [data.subjects])
 
   const parsedQuick = useMemo(() => {
@@ -99,11 +112,11 @@ export function CommandPalette({
   }, [query, data.subjects, today])
 
   const results = useMemo<PaletteItem[]>(() => {
-    const needle = normalize(query)
+    const needle = normalize(query).trim()
     const items: PaletteItem[] = []
 
     const pushIfMatch = (item: PaletteItem) => {
-      if (!needle || item.keywords.includes(needle)) items.push(item)
+      if (matchesWords(item.keywords, needle)) items.push(item)
     }
 
     // 1. Cuando no hay texto, mostrar accesos rápidos y secciones principales.
@@ -219,13 +232,20 @@ export function CommandPalette({
     }
 
     let taskMatches = 0
-    for (const t of data.tasks) {
+    // Lo pendiente antes que lo hecho, y lo que vence antes, primero: con el
+    // tope de resultados, una tarea vieja no puede dejar fuera la de mañana.
+    const tasks = [...data.tasks].sort(
+      (a, b) =>
+        Number(isDone(a)) - Number(isDone(b)) ||
+        (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') * (isDone(a) ? -1 : 1),
+    )
+    for (const t of tasks) {
       if (taskMatches >= 8) break
       const subject = t.subjectId ? subjects.get(t.subjectId) : undefined
       const kw = normalize(
         [t.title, t.description ?? '', t.tags.join(' '), subject?.name ?? '', subject?.shortName ?? ''].join(' '),
       )
-      if (!kw.includes(needle)) continue
+      if (!matchesWords(kw, needle)) continue
       taskMatches++
       items.push({
         id: `task-${t.id}`,
@@ -242,22 +262,24 @@ export function CommandPalette({
         color: subject ? colorVar(subject.color) : undefined,
         icon: <ListChecks className={cx('size-4', isDone(t) ? 'text-ok' : 'text-accent')} />,
         keywords: kw,
-        run: () =>
-          go(
-            t.dueDate
-              ? hrefFor('calendario', { dia: t.dueDate })
-              : hrefFor('tareas', isDone(t) ? { vista: 'completadas' } : undefined),
-          ),
+        run: () => openItem('tarea', t.id),
       })
     }
 
     let examMatches = 0
-    for (const e of data.exams) {
+    // Próximos por orden; después los pasados, del más reciente al más antiguo.
+    const exams = [...data.exams].sort((a, b) => {
+      const pastA = a.date < today
+      const pastB = b.date < today
+      if (pastA !== pastB) return pastA ? 1 : -1
+      return a.date.localeCompare(b.date) * (pastA ? -1 : 1)
+    })
+    for (const e of exams) {
       if (examMatches >= 6) break
       const subject = subjects.get(e.subjectId)
       if (subject?.archived) continue
-      const kw = normalize([e.title, e.topics ?? '', subject?.name ?? '', subject?.shortName ?? ''].join(' '))
-      if (!kw.includes(needle)) continue
+      const kw = normalize(['examen', e.title, e.topics ?? '', subject?.name ?? '', subject?.shortName ?? ''].join(' '))
+      if (!matchesWords(kw, needle)) continue
       examMatches++
       items.push({
         id: `exam-${e.id}`,
@@ -267,28 +289,31 @@ export function CommandPalette({
         color: subject ? colorVar(subject.color) : undefined,
         icon: <NotebookPen className="size-4 text-danger" />,
         keywords: kw,
-        run: () => go(hrefFor('calendario', { dia: e.date })),
+        run: () => openItem('examen', e.id),
       })
     }
 
     let gradeMatches = 0
-    for (const g of data.grades) {
+    for (const g of [...data.grades].sort((a, b) => b.date.localeCompare(a.date))) {
       if (gradeMatches >= 5) break
       const subject = subjects.get(g.subjectId)
       if (subject?.archived) continue
-      const kw = normalize([g.name, g.comment ?? '', subject?.name ?? '', subject?.shortName ?? ''].join(' '))
-      if (!kw.includes(needle)) continue
+      const kw = normalize(['nota', g.name, g.comment ?? '', subject?.name ?? '', subject?.shortName ?? ''].join(' '))
+      if (!matchesWords(kw, needle)) continue
       gradeMatches++
       items.push({
         id: `grade-${g.id}`,
         group: 'Notas',
         label: g.name,
-        detail: [subject?.name, g.term, formatShort(g.date)].filter(Boolean).join(' · '),
-        badge: formatGrade(g.score, settings.gradeScale),
+        detail: [subject?.name, termName(g.term, settings.periodScheme), formatShort(g.date)].filter(Boolean).join(' · '),
+        value:
+          g.maxScore === settings.gradeScale.max
+            ? formatGrade(g.score, settings.gradeScale)
+            : `${toDecimalInput(g.score)}/${toDecimalInput(g.maxScore)}`,
         color: subject ? colorVar(subject.color) : undefined,
         icon: <GraduationCap className="size-4 text-accent" />,
         keywords: kw,
-        run: () => go(hrefFor('asignaturas', { id: g.subjectId })),
+        run: () => openItem('nota', g.id),
       })
     }
 
@@ -301,7 +326,7 @@ export function CommandPalette({
         detail: [formatShort(ev.date), ev.startTime, ev.notes].filter(Boolean).join(' · '),
         icon: <CalendarDays className="size-4 text-warn" />,
         keywords: normalize([ev.title, ev.notes ?? '', subject?.name ?? ''].join(' ')),
-        run: () => go(hrefFor('calendario', { dia: ev.date })),
+        run: () => openItem('evento', ev.id),
       })
     }
 
@@ -410,6 +435,7 @@ export function CommandPalette({
     subjects,
     today,
     settings.gradeScale,
+    settings.periodScheme,
     settings.theme,
     hasSubjects,
     parsedQuick,
@@ -417,6 +443,7 @@ export function CommandPalette({
     onClose,
     onCreate,
     onOpenAssistant,
+    onOpenItem,
     toast,
   ])
 
@@ -550,6 +577,11 @@ export function CommandPalette({
                         </span>
                       )}
                     </span>
+                    {item.value && (
+                      <span className="relative z-[1] shrink-0 text-[0.9375rem] font-semibold tabular-nums text-ink">
+                        {item.value}
+                      </span>
+                    )}
                     {item.badge && (
                       <kbd className="kbd-apple pointer-coarse:hidden relative z-[1] shrink-0 min-w-6 h-6 px-1.5 inline-grid place-items-center rounded-[7px] text-[0.6875rem] font-semibold text-ink-2 tabular-nums">
                         {item.badge}

@@ -4,7 +4,7 @@ import { Archive, BookOpen, ChevronRight, Plus } from 'lucide-react'
 import { courseLine } from '@/data/defaults'
 import { daysUntil, formatShort } from '@/domain/dates'
 import { clockOf, isExamOver } from '@/domain/exams'
-import { formatGrade, numeralTone } from '@/domain/grades'
+import { OFFICIAL_MARK, formatGrade, gradeFigure, numeralTone } from '@/domain/grades'
 import { colorVar, quietVar } from '@/domain/palette'
 import { isDone } from '@/domain/tasks'
 import { hrefFor } from '@/router'
@@ -69,10 +69,13 @@ export function SubjectsView() {
         // Lista agrupada, como Contactos o Ajustes: se recorre con la vista y
         // cada fila dice lo justo (pendientes y próximo examen) con la nota a
         // la derecha. El detalle completo está en la ficha.
-        <ul className="card overflow-hidden max-w-[760px]">
+        // En pantallas anchas, a dos columnas: con una sola quedaba un hueco
+        // enorme a la derecha o filas demasiado largas para leerlas.
+        <ul className="card overflow-hidden lg:grid lg:grid-cols-2">
           {subjects.map((subject, i) => {
             const result = results.get(subject.id)
             const average = result?.average ?? null
+            const figure = result ? gradeFigure(result, settings.gradeScale) : null
             const pendingTasks = data.tasks.filter(
               (t) => t.subjectId === subject.id && !isDone(t),
             ).length
@@ -95,7 +98,7 @@ export function SubjectsView() {
               .join(' · ')
 
             return (
-              <li key={subject.id} className={cx(i > 0 && 'inset-separator-wide')}>
+              <li key={subject.id} className={cx(i > 0 && 'inset-separator-wide', i === 1 && 'lg:before:hidden')}>
                 <a
                   href={hrefFor('asignaturas', { id: subject.id })}
                   className="flex items-center gap-3.5 pl-4 pr-3 py-3 transition-colors duration-150 active:bg-fill hover:bg-fill/50"
@@ -116,9 +119,10 @@ export function SubjectsView() {
                   </span>
                   <span className="text-right shrink-0">
                     <Numeral
-                      value={formatGrade(average, settings.gradeScale)}
+                      value={figure?.main ?? formatGrade(null, settings.gradeScale)}
                       size="sm"
-                      tone={numeralTone(average, settings.gradeScale)}
+                      tone={numeralTone(figure?.tone ?? null, settings.gradeScale)}
+                      className={figure?.official ? OFFICIAL_MARK : undefined}
                     />
                     {subject.targetGrade !== undefined && average !== null && (
                       <span className="block text-[0.6875rem] text-ink-3 mt-0.5 tabular-nums">
@@ -135,7 +139,7 @@ export function SubjectsView() {
       )}
 
       {archived.length > 0 && (
-        <section className="mt-6 max-w-[760px]" aria-label="Asignaturas archivadas">
+        <section className="mt-6" aria-label="Asignaturas archivadas">
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
@@ -188,8 +192,7 @@ export function SubjectsView() {
         </section>
       )}
 
-      {/* Mismo ancho que la lista de arriba: los bordes derechos alinean. */}
-      <div className="mt-8 max-w-[760px]">
+      <div className="mt-8">
         <WeekSchedule />
       </div>
 

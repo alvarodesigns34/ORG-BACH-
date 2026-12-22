@@ -8,7 +8,7 @@
  */
 
 import { startOfWeek, toDay } from './dates.ts'
-import { formatGrade, round } from './grades.ts'
+import { formatGrade, gradeFigure, round, targetMet } from './grades.ts'
 import { formatFlightTime } from './flights.ts'
 import { minutesByDay } from './study.ts'
 import type { SubjectResult } from './grades.ts'
@@ -147,7 +147,8 @@ export function goalProgress(goal: Goal, ctx: GoalContext): GoalProgress {
       const source = annual ? ctx.courseResults : (fixed?.results ?? ctx.results)
       const overall = annual ? ctx.courseAverage : (fixed ? fixed.average : ctx.globalAverage)
 
-      const average = goal.subjectId ? (source.get(goal.subjectId)?.average ?? null) : overall
+      const own = goal.subjectId ? source.get(goal.subjectId) : undefined
+      const average = goal.subjectId ? (own?.average ?? null) : overall
 
       if (average === null) {
         return {
@@ -161,12 +162,16 @@ export function goalProgress(goal: Goal, ctx: GoalContext): GoalProgress {
         }
       }
       const shown = round(average, ctx.scale.decimals)
-      const done = shown >= target
+      const done = targetMet(own ?? { average }, target, ctx.scale)
+      // Conseguido con la nota del boletín: se enseña esa, no la media exacta,
+      // que diría «7,62 de 8» en un objetivo cumplido.
+      const byReport = done && shown < round(target, ctx.scale.decimals)
+      const figure = byReport && own ? gradeFigure(own, ctx.scale).main : formatGrade(average, ctx.scale)
       return {
         current: average,
         target,
-        percent: clampPercent((average / target) * 100),
-        label: `${formatGrade(average, ctx.scale)} de ${formatGrade(target, ctx.scale)}`,
+        percent: done ? 100 : clampPercent((average / target) * 100),
+        label: `${figure} de ${formatGrade(target, ctx.scale)}`,
         headline: done ? 'Conseguido' : `faltan ${formatGrade(target - shown, ctx.scale)}`,
         done,
         measurable: true,

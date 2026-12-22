@@ -198,7 +198,6 @@ export function formatDuration(minutes: number): string {
   return `${h} h ${m} min`
 }
 
-/** Minutos transcurridos entre dos horas 'HH:MM'. */
 /** Saludo segun la hora del sistema. */
 export function greeting(date: Date = new Date()): string {
   const h = date.getHours()

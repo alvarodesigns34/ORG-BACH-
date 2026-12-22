@@ -483,8 +483,6 @@ export function reducer(state: AppData, action: Action): AppData {
       }
     }
 
-    // --- Subtareas ---
-
     // --- Notas ---
 
     case 'grade/add': {

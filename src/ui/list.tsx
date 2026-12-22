@@ -61,6 +61,8 @@ interface RowProps {
   /** Fila de acción: texto en color, sin chevron (Exportar, Cerrar sesión). */
   action?: 'accent' | 'danger'
   disabled?: boolean
+  /** El accesorio (un campo de texto) ocupa lo que deja la etiqueta. */
+  grow?: boolean
   /** Asocia la etiqueta a un control del accesorio. */
   htmlFor?: string
 }
@@ -76,6 +78,7 @@ export function ListRow({
   href,
   action,
   disabled,
+  grow,
   htmlFor,
 }: RowProps) {
   const interactive = !!onClick || !!href
@@ -96,9 +99,12 @@ export function ListRow({
       <span
         className={cx(
           'list-row-body flex-1 min-w-0 flex items-center gap-3 min-h-[3.25rem] py-2.5 pr-4',
+          // En pantallas de 320 pt, un control ancho baja a su propia línea
+          // en vez de dejar la etiqueta a una palabra por renglón.
+          !!accessory && !grow && 'max-[359px]:flex-wrap max-[359px]:gap-y-1',
         )}
       >
-        <span className="flex-1 min-w-0">
+        <span className={cx(grow ? 'shrink-0' : 'flex-1 min-w-0', !!accessory && !grow && 'max-[359px]:basis-[7rem]')}>
           {htmlFor ? (
             <label htmlFor={htmlFor} className="block text-[1rem] text-ink cursor-pointer">
               {label}
@@ -122,7 +128,7 @@ export function ListRow({
             {value}
           </span>
         )}
-        {accessory && <span className="shrink-0 flex items-center">{accessory}</span>}
+        {accessory && <span className={cx('flex items-center', grow ? 'flex-1 min-w-0' : 'shrink-0 max-[359px]:ml-auto')}>{accessory}</span>}
         {interactive && !action && (
           <ChevronRight
             className="size-4 text-ink-3 shrink-0 -mr-1 transition-[transform,color] duration-300 ease-[var(--spring)] group-hover:translate-x-0.5 group-hover:text-ink-2"
@@ -189,6 +195,7 @@ export function RowInput({
       tint={tint}
       label={label}
       htmlFor={id}
+      grow
       accessory={
         <input
           id={id}
@@ -197,7 +204,7 @@ export function RowInput({
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="w-[11rem] max-w-[48vw] bg-transparent text-right text-[1rem] text-ink-3 focus:text-ink placeholder:text-ink-3/70 rounded-[6px] px-1 -mr-1 focus-visible:outline-2 focus-visible:outline-accent"
+          className="w-[calc(100%+0.25rem)] min-w-0 bg-transparent text-right text-[1rem] text-ink-3 focus:text-ink placeholder:text-ink-3/70 rounded-[6px] px-1 -mr-1 focus-visible:outline-2 focus-visible:outline-accent"
         />
       }
     />

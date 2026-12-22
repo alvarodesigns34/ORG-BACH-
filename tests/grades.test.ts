@@ -23,6 +23,7 @@ import {
   requiredGrade,
   round,
   subjectResult,
+  targetMet,
 } from '../src/domain/grades.ts'
 import type { GradeEntry, Subject, SubjectColor } from '../src/domain/types.ts'
 
@@ -610,5 +611,31 @@ describe('boletín por periodo', () => {
     assert.equal(r.average, 6)
     assert.equal(r.source, 'notas')
     assert.equal(r.report, undefined)
+  })
+})
+
+describe('objetivo de una asignatura (targetMet)', () => {
+  const result = (overrides: Partial<Subject>, grades: GradeEntry[] = []) =>
+    subjectResult(makeSubject(overrides), grades, DEFAULT_SCALE, 'T1')
+
+  it('se cumple con la nota entera del boletín aunque la media exacta no llegue', () => {
+    const r = result({ reportT1: { final: 8, average: 7.62 } })
+    assert.equal(targetMet(r, 8, DEFAULT_SCALE), true)
+    // La media que entra en las cuentas no cambia.
+    assert.equal(r.average, 7.62)
+  })
+
+  it('no se cumple si no llega ninguna de las dos', () => {
+    assert.equal(targetMet(result({ reportT1: { final: 8, average: 7.62 } }), 8.5, DEFAULT_SCALE), false)
+    assert.equal(targetMet(result({}), 5, DEFAULT_SCALE), false)
+  })
+
+  it('un boletín redondeado hacia abajo no quita un objetivo ya alcanzado', () => {
+    assert.equal(targetMet(result({ reportT1: { final: 7, average: 7.4 } }), 7.3, DEFAULT_SCALE), true)
+  })
+
+  it('compara con los decimales que se enseñan', () => {
+    assert.equal(targetMet({ average: 7.996 }, 8, DEFAULT_SCALE), true)
+    assert.equal(targetMet({ average: 7.99 }, 8, DEFAULT_SCALE), false)
   })
 })

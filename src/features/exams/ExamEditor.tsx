@@ -102,8 +102,10 @@ export function ExamEditor({ open, onClose, exam, defaults }: ExamEditorProps) {
     }
   }
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
+    if (key in errors) setErrors((prev) => ({ ...prev, [key]: undefined }))
+  }
 
   const buildPayload = () => {
     const weight = parseDecimal(form.weight)
@@ -203,6 +205,7 @@ export function ExamEditor({ open, onClose, exam, defaults }: ExamEditorProps) {
                   enterKeyHint="done"
                   placeholder="Nombre, p. ej. Derivadas"
                   onChange={(e) => set('title', e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), submit())}
                 />
               )}
             </FormRow>

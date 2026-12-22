@@ -204,7 +204,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           <RowInput
             icon={CalendarRange}
             tint="#f67a0b"
-            label="Curso académico"
+            label="Año académico"
             value={settings.academicYear}
             placeholder="2026/2027"
             onChange={(academicYear) => update({ academicYear })}
@@ -218,7 +218,7 @@ export function SettingsView({ section }: { section?: string | null }) {
           <RowSelect
             icon={CalendarRange}
             tint="#655adb"
-            label="El curso se divide en"
+            label="Se divide en"
             value={settings.periodScheme}
             onChange={(value) => {
               const periodScheme = value as PeriodScheme

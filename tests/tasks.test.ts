@@ -15,6 +15,7 @@ import {
   dueMoment,
   filterTasks,
   isOverdue,
+  matchesWords,
   normalize,
   sortTasks,
   subtaskProgress,
@@ -292,5 +293,14 @@ describe('normalize', () => {
   it('quita tildes y mayúsculas', () => {
     assert.equal(normalize('Matemáticas I'), 'matematicas i')
     assert.equal(normalize('FILOSOFÍA'), 'filosofia')
+  })
+})
+
+describe('matchesWords', () => {
+  it('encuentra las palabras en cualquier orden, no solo seguidas', () => {
+    const text = normalize('Ejercicios de límites Matemáticas I')
+    assert.equal(matchesWords(text, normalize('mate límites')), true)
+    assert.equal(matchesWords(text, normalize('límites derivadas')), false)
+    assert.equal(matchesWords(text, ''), true)
   })
 })

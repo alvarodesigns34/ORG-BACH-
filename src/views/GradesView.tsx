@@ -1,4 +1,4 @@
-import { scrollBehavior } from '@/ui/motion'
+import { scrollBehavior, useMediaQuery } from '@/ui/motion'
 import { useState } from 'react'
 import { Calculator, GraduationCap, Plus } from 'lucide-react'
 
@@ -78,7 +78,7 @@ export function GradesView() {
         }
         actions={
           <>
-            <Button variant="secondary" aria-label="Calculadora de notas" onClick={() => openCalculator(undefined)}>
+            <Button variant="secondary" aria-label="Calcular notas" onClick={() => openCalculator(undefined)}>
               <Calculator className="size-4" />
               <span>Calcular</span>
             </Button>
@@ -193,6 +193,7 @@ interface GradeHeroProps {
  * acerca al aprobado, sin leer una tabla. Tocar un punto lleva a su ficha.
  */
 function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mode, subjects, results, scheme }: GradeHeroProps) {
+  const narrow = useMediaQuery('(max-width: 639px)')
   const withGrades = averages.some((a) => a.average !== null)
   if (!withGrades) return null
 
@@ -209,7 +210,8 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
   const at = (value: number) => ((value - lo) / (hi - lo)) * 100
 
   // Etiquetas que no se pisan: cada una va a la fila más baja libre.
-  const GAP = 10
+  // En el iPhone la regla mide unos 300 px y una abreviatura, el doble en %.
+  const GAP = narrow ? 16 : 10
   // Como mucho cuatro filas: si varias asignaturas coinciden (misma media),
   // las que ya no caben se suman a la etiqueta de la última fila («FÍS +2»)
   // en vez de pintarse unas encima de otras.
@@ -257,7 +259,7 @@ function GradeHero({ average, scopeLabel, averages, scale, active, onSelect, mod
                 title={isFinal ? `Nota final: media ${mode === 'ponderada' ? 'ponderada por horas' : 'de las asignaturas'}` : termName(entry.term as TermId, scheme)}
                 className={cx(
                   'pressable flex flex-col items-center justify-center gap-0.5 h-12 rounded-[10px] transition-[background-color,color,box-shadow] duration-200',
-                  selected ? 'bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.12)] text-ink' : 'text-ink-3 hover:text-ink-2',
+                  selected ? 'bg-raised dark:bg-white/18 shadow-[0_1px_3px_rgb(0_0_0/0.12)] text-ink' : 'text-ink-3 hover:text-ink-2',
                 )}
               >
                 <span className="text-[0.6875rem] font-semibold leading-none">

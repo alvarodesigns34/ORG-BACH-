@@ -256,4 +256,16 @@ describe('objetivo de media que fija su evaluación', () => {
     const withCourse = makeContext({ ...ctx, courseAverage: 6.5 })
     assert.equal(goalProgress(anual, withCourse).current, 6.5)
   })
+
+  it('la nota del boletín cumple el objetivo aunque la media exacta sea menor', () => {
+    const [[id, base]] = [...resultFor(7.62)]
+    const goal = makeGoal({ kind: 'media', scope: 'trimestral', target: 8, subjectId: id })
+    const progress = goalProgress(
+      goal,
+      makeContext({ results: new Map([[id, { ...base, report: { final: 8, average: 7.62 } }]]) }),
+    )
+    assert.equal(progress.done, true)
+    assert.equal(progress.percent, 100)
+    assert.equal(progress.label, '8 de 8,00')
+  })
 })

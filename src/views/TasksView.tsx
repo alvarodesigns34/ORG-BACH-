@@ -257,7 +257,7 @@ export function TasksView() {
           <div className="flex items-center gap-2">
             {counts.atrasadas > 0 && (
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={rescheduleOverdueToToday}
                 title="Reprogramar todas las atrasadas para hoy"
@@ -379,7 +379,7 @@ export function TasksView() {
             <div className="flex max-sm:flex-nowrap flex-wrap items-center gap-2">
             <div
               className={cx(
-                'relative shrink-0 sm:w-72 transition-[width] duration-300 ease-[var(--ease-std)]',
+                'relative shrink-0 sm:w-60 transition-[width] duration-300 ease-[var(--ease-std)]',
                 filters.query ? 'max-sm:w-full' : 'max-sm:w-[7rem] max-sm:focus-within:w-full',
               )}
             >
@@ -787,7 +787,7 @@ function SmartLists({
               <item.icon className="size-[15px]" strokeWidth={2.4} />
             </span>
             <span className="block mt-1.5 text-[1.125rem] font-bold tabular-nums leading-none">{counts[item.value]}</span>
-            <span className="block mt-1 text-[0.65625rem] font-semibold leading-tight truncate">{item.label}</span>
+            <span className="block mt-1 text-[0.65625rem] max-[359px]:text-[0.625rem] max-[359px]:tracking-[-0.03em] font-semibold leading-tight truncate">{item.label}</span>
           </button>
         )
       })}

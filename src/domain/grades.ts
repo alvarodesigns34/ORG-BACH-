@@ -81,13 +81,6 @@ export interface SubjectResult {
 }
 
 /**
- * La cifra de un periodo que entra en las cuentas cuando hay boletín: la media
- * exacta si se apuntó y, si no, la nota entera. La exacta va primero porque es
- * la que no ha perdido información al redondear: con un 6,5 y un 6,4 el
- * boletín dice 7 y 6, y la media del curso con los enteros sale 6,5 cuando la
- * real es 6,45.
- */
-/**
  * Cómo se enseña la cifra de un periodo. Con boletín, la nota entera es la
  * protagonista (es la que sale en el boletín) y la media exacta va debajo,
  * pequeña. `official` marca que la cifra es la del boletín, para distinguirla
@@ -112,9 +105,33 @@ export function gradeFigure(
 /** Subrayado de las cifras que vienen del boletín. */
 export const OFFICIAL_MARK = 'border-b-[2.5px] border-current pb-0.5'
 
+/**
+ * La cifra de un periodo que entra en las cuentas cuando hay boletín: la media
+ * exacta si se apuntó y, si no, la nota entera. La exacta va primero porque es
+ * la que no ha perdido información al redondear: con un 6,5 y un 6,4 el
+ * boletín dice 7 y 6, y la media del curso con los enteros sale 6,5 cuando la
+ * real es 6,45.
+ */
 export function reportValue(report: TermReport | undefined): number | null {
   if (!report) return null
   return report.average ?? report.final ?? null
+}
+
+/**
+ * ¿Se ha llegado al objetivo de una asignatura? Las medias se siguen
+ * calculando con la cifra exacta, pero el objetivo también se cumple con la
+ * nota entera del boletín: quien aspiraba a un 8 y tiene un 8 en el boletín lo
+ * ha conseguido, aunque su media exacta sea un 7,62. Se compara con los
+ * decimales que se enseñan, para que un «8,00 de 8,00» nunca salga pendiente.
+ */
+export function targetMet(
+  result: Pick<SubjectResult, 'average' | 'report'>,
+  target: number,
+  scale: GradeScale,
+): boolean {
+  if (result.report?.final !== undefined && result.report.final >= target) return true
+  if (result.average === null) return false
+  return round(result.average, scale.decimals) >= round(target, scale.decimals)
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 
-import { daysUntil, MONTHS_LONG, parseDay, WEEKDAYS_LONG } from '@/domain/dates'
+import { daysUntil, formatShort, parseDay, WEEKDAYS_LONG } from '@/domain/dates'
 import { colorVar, quietVar } from '@/domain/palette'
 import { formatPercent } from '@/domain/grades'
 import type { Exam, Subject } from '@/domain/types'
@@ -76,7 +76,7 @@ export function ExamCard({ exam, subject, today, onOpen, hideSubject }: ExamCard
           {exam.title}
         </span>
         <span className="block text-[0.75rem] text-ink-3 mt-0.5 tabular-nums truncate">
-          {date.getDate()} de {MONTHS_LONG[date.getMonth()]}
+          {formatShort(exam.date)}
           {exam.time && ` · ${exam.time}`}
           {exam.weight ? ` · Peso ${formatPercent(exam.weight)}` : ''}
         </span>
