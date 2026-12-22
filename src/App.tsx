@@ -20,7 +20,7 @@ import { Button } from '@/ui/primitives'
 import { LinkChoiceDialog, RecoveryDialog } from '@/features/account/Account'
 import { syncEngine } from '@/sync/engine'
 import { ToastProvider } from '@/ui/Toast'
-import { ChromeProvider, type CreateKind } from '@/layout/chrome'
+import { ChromeProvider, type CreateKind, type CreatePrefill } from '@/layout/chrome'
 import { FlightController } from '@/features/study/FlightController'
 import { ShortcutsSheet, useKeyboardShortcuts } from '@/layout/shortcuts'
 
@@ -114,7 +114,11 @@ function Shell() {
     [summary.today.length],
   )
 
-  const openCreate = useCallback((kind: CreateKind = 'tarea') => setCreating(kind), [])
+  const [prefill, setPrefill] = useState<CreatePrefill>()
+  const openCreate = useCallback((kind: CreateKind = 'tarea', values?: CreatePrefill) => {
+    setPrefill(values)
+    setCreating(kind)
+  }, [])
   const openSearch = useCallback(() => {
     setSearchLoaded(true)
     setSearchOpen(true)
@@ -181,7 +185,7 @@ function Shell() {
   useEffect(() => {
     if (!createParam) return
     if (['tarea', 'examen', 'nota', 'evento'].includes(createParam)) {
-      setCreating(createParam as CreateKind)
+      openCreate(createParam as CreateKind)
     }
     const params = Object.fromEntries([...route.params].filter(([k]) => k !== 'crear'))
     navigate(route.id, Object.keys(params).length ? params : undefined, true)
@@ -251,9 +255,9 @@ function Shell() {
         <QuickCapture open={quickOpen} onClose={() => setQuickOpen(false)} />
       </ChromeProvider>
 
-      <TaskEditor open={creating === 'tarea'} onClose={closeCreate} />
+      <TaskEditor open={creating === 'tarea'} onClose={closeCreate} defaults={prefill?.tarea} />
       <ExamEditor open={creating === 'examen'} onClose={closeCreate} />
-      <GradeEditor open={creating === 'nota'} onClose={closeCreate} />
+      <GradeEditor open={creating === 'nota'} onClose={closeCreate} defaults={prefill?.nota} />
       <EventEditor open={creating === 'evento'} onClose={closeCreate} />
       {found?.kind === 'tarea' && (
         <TaskEditor open={found.open} onClose={closeItem} task={data.tasks.find((t) => t.id === found.id)} />

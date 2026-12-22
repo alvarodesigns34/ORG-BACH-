@@ -22,6 +22,8 @@ interface GradeEditorProps {
     name?: string
     date?: string
     kind?: GradeKind
+    score?: number
+    maxScore?: number
     /** Peso de partida, en %. Lo trae el examen del que sale la nota. */
     weight?: number
     /** Examen del que sale esta nota; al guardar queda enlazado. */
@@ -100,6 +102,8 @@ export function GradeEditor({ open, onClose, grade, defaults }: GradeEditorProps
         categoryId: defaults?.categoryId ?? '',
         name: defaults?.name ?? '',
         kind: defaults?.kind ?? 'examen',
+        score: toDecimalInput(defaults?.score),
+        maxScore: defaults?.maxScore ? toDecimalInput(defaults.maxScore) : base.maxScore,
         date: defaults?.date ?? base.date,
         weight: defaults?.weight !== undefined ? toDecimalInput(defaults.weight) : base.weight,
       })

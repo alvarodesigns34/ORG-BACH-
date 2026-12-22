@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CloudUpload, Download, ShieldCheck, X } from 'lucide-react'
 
+import { toDay } from '@/domain/dates'
 import { useStore } from '@/state/StoreProvider'
 import { useSync } from '@/sync/useSync'
 import { hrefFor } from '@/router'
@@ -89,6 +90,8 @@ const REASON: Record<SnapshotMeta['reason'], string> = {
   'antes-restaurar': 'Antes de restaurar',
 }
 
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+
 function when(at: number): string {
   return new Date(at).toLocaleString('es', {
     weekday: 'short',
@@ -115,7 +118,7 @@ export function SnapshotsSheet({ open, onClose }: { open: boolean; onClose: () =
   const download = async (meta: SnapshotMeta) => {
     const snap = await readSnapshot(meta.id)
     if (!snap) return
-    const day = new Date(meta.at).toISOString().slice(0, 10)
+    const day = toDay(new Date(meta.at))
     if (await exportBackup(snap, `orbita-copia-${day}.json`)) {
       toast({ text: 'Copia guardada' })
     }
@@ -149,10 +152,10 @@ export function SnapshotsSheet({ open, onClose }: { open: boolean; onClose: () =
 
   const describe = (c: SnapshotMeta['counts']) =>
     [
-      `${c.subjects} asignaturas`,
-      `${c.tasks} tareas`,
-      `${c.grades} notas`,
-      c.sessions ? `${c.sessions} vuelos` : null,
+      count(c.subjects, 'asignatura'),
+      count(c.tasks, 'tarea'),
+      count(c.grades, 'nota'),
+      c.sessions ? count(c.sessions, 'vuelo') : null,
     ]
       .filter(Boolean)
       .join(' · ')
