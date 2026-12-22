@@ -25,7 +25,9 @@ interface TaskEditorProps {
   /** Tarea a editar; ausente = creación. */
   task?: Task | null
   /** Valores de partida al crear desde una fecha o una asignatura concretas. */
-  defaults?: { dueDate?: string; subjectId?: string }
+  defaults?: Partial<
+    Pick<Task, 'title' | 'dueDate' | 'dueTime' | 'subjectId' | 'priority' | 'estimatedMinutes' | 'tags'>
+  >
 }
 
 interface FormState {
@@ -42,16 +44,17 @@ interface FormState {
 }
 
 function toForm(task: Task | null | undefined, defaults?: TaskEditorProps['defaults']): FormState {
+  const minutes = (task ?? defaults)?.estimatedMinutes
   return {
-    title: task?.title ?? '',
+    title: task?.title ?? defaults?.title ?? '',
     description: task?.description ?? '',
     subjectId: task?.subjectId ?? defaults?.subjectId ?? '',
     dueDate: task?.dueDate ?? defaults?.dueDate ?? '',
-    dueTime: task?.dueTime ?? '',
-    priority: task?.priority ?? 'media',
+    dueTime: task?.dueTime ?? defaults?.dueTime ?? '',
+    priority: task?.priority ?? defaults?.priority ?? 'media',
     status: task?.status ?? 'pendiente',
-    estimatedMinutes: task?.estimatedMinutes ? String(task.estimatedMinutes) : '',
-    tags: task?.tags.join(', ') ?? '',
+    estimatedMinutes: minutes ? String(minutes) : '',
+    tags: (task ?? defaults)?.tags?.join(', ') ?? '',
     subtasks: task?.subtasks ? task.subtasks.map((s) => ({ ...s })) : [],
   }
 }

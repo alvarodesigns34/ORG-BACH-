@@ -517,7 +517,7 @@ function PassportView({
       <div className="grid grid-cols-2 gap-2 px-4 pt-4">
         <Figure value={time.value} unit={time.unit} label="Estudiado en vuelo" />
         <Figure
-          value={book.km >= 10000 ? `${(book.km / 1000).toFixed(1)}k` : Math.round(book.km).toLocaleString('es')}
+          value={book.km >= 10000 ? `${(book.km / 1000).toLocaleString('es', { maximumFractionDigits: 1 })}k` : Math.round(book.km).toLocaleString('es')}
           unit="km"
           label="Distancia volada"
         />

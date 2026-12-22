@@ -1,3 +1,6 @@
+import type { ComponentProps } from 'react'
+import type { TaskEditor } from '@/features/tasks/TaskEditor'
+import type { GradeEditor } from '@/features/grades/GradeEditor'
 import {
   createContext,
   useContext,
@@ -40,9 +43,16 @@ import { toggleSidebar, useSidebarPrefs } from './sidebarState'
 /** Lo que se puede crear desde cualquier pantalla con el botón «+». */
 export type CreateKind = 'tarea' | 'examen' | 'nota' | 'evento'
 
+/** Con qué valores se abre el editor de una tarea o de una nota. */
+export interface CreatePrefill {
+  tarea?: ComponentProps<typeof TaskEditor>['defaults']
+  nota?: ComponentProps<typeof GradeEditor>['defaults']
+}
+
 interface Chrome {
   /** Abre el editor de lo que se pida; sin argumento, una tarea. */
-  openCreate: (kind?: CreateKind) => void
+  /** `prefill`: lo ya escrito en la captura rápida, para no empezar de cero. */
+  openCreate: (kind?: CreateKind, prefill?: CreatePrefill) => void
   /** Abre el asistente; con «voice», empieza a dictar directamente. */
   openAssistant: (mode?: 'text' | 'voice') => void
   /** Abre la búsqueda global y paleta de acciones (⌘K). */

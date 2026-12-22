@@ -122,8 +122,34 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
   }
 
   const more = (target: 'tarea' | 'nota' | 'examen' | 'evento') => {
+    // «Más detalles» sigue con lo escrito: el editor se abre ya relleno.
+    const typed = text.trim()
+    const prefill =
+      typed && target === 'tarea' && task
+        ? {
+            tarea: {
+              title: task.title,
+              subjectId: subjectId ?? undefined,
+              dueDate: dueDate ?? undefined,
+              dueTime: dueDate ? task.dueTime : undefined,
+              priority: task.priority,
+              estimatedMinutes: task.estimatedMinutes,
+              tags: task.tags,
+            },
+          }
+        : typed && target === 'nota' && grade
+          ? {
+              nota: {
+                name: grade.name,
+                subjectId: subjectId ?? undefined,
+                kind: grade.kind,
+                score: grade.score,
+                maxScore: grade.maxScore,
+              },
+            }
+          : undefined
     onClose()
-    window.setTimeout(() => openCreate(target), 220)
+    window.setTimeout(() => openCreate(target, prefill), 220)
   }
 
   const chip = (active: boolean) =>
@@ -151,7 +177,8 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
       }
     >
       <div className="flex flex-col gap-3.5">
-        <Segmented
+        {/* Sin asignaturas no hay dónde poner una nota. */}
+        {subjects.length > 0 && <Segmented
           label="Qué apuntas"
           value={kind}
           onChange={(k) => {
@@ -163,7 +190,7 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
             { value: 'nota' as Kind, label: 'Nota' },
           ]}
           className="self-stretch [&>*]:flex-1"
-        />
+        />}
 
         <div className="form-group">
           <div className="form-row flex items-center gap-2 pl-4 pr-2">
@@ -278,7 +305,7 @@ export function QuickCapture({ open, onClose }: { open: boolean; onClose: () => 
               { k: 'examen', label: 'Examen', icon: NotebookPen },
               { k: 'evento', label: 'Evento', icon: CalendarPlus },
             ] as const
-          ).map(({ k, label, icon: Icon }) => (
+          ).filter(({ k }) => k !== 'examen' || subjects.length > 0).map(({ k, label, icon: Icon }) => (
             <button
               key={k}
               type="button"

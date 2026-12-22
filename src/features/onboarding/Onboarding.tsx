@@ -4,6 +4,7 @@ import { takeLandingIntent } from '@/landing/entry'
 import { ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react'
 
 import { LEVELS, levelOf, type CatalogSubject, type StudyLevel } from '@/data/defaults'
+import { normalize } from '@/domain/tasks'
 import { nextColor } from '@/domain/palette'
 import { PERIOD_SCHEMES, type PeriodScheme, type SubjectColor } from '@/domain/types'
 import { useDispatch, useSettings, useStore } from '@/state/StoreProvider'
@@ -68,6 +69,14 @@ export function Onboarding() {
       return next
     })
 
+  /** Las escritas a mano más la que esté en el campo, sin repetir ninguna. */
+  const withDraft = (): string[] => {
+    const value = customDraft.trim()
+    const needle = normalize(value)
+    const exists = [...picked, ...custom].some((name) => normalize(name.trim()) === needle)
+    return value && !exists ? [...custom, value] : custom
+  }
+
   const goToSubjects = () => {
     if (!name.trim()) {
       setError('Escribe tu nombre para personalizar la aplicación.')
@@ -105,7 +114,8 @@ export function Onboarding() {
       return
     }
     recordConsent()
-    const chosen = [...picked, ...custom]
+    // Lo que quede escrito sin pulsar «+» también cuenta.
+    const chosen = [...picked, ...withDraft()]
     if (chosen.length > 0) {
       const used: SubjectColor[] = []
       dispatch({
@@ -387,8 +397,7 @@ export function Onboarding() {
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter') return
                       e.preventDefault()
-                      const value = customDraft.trim()
-                      if (value && !custom.includes(value)) setCustom((prev) => [...prev, value])
+                      setCustom(withDraft())
                       setCustomDraft('')
                     }}
                   />
@@ -396,14 +405,7 @@ export function Onboarding() {
                     aria-label="Añadir asignatura"
                     disabled={!customDraft.trim()}
                     onClick={() => {
-                      const value = customDraft.trim()
-                      const norm = (s: string) =>
-                        s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                      const needle = norm(value)
-                      const exists =
-                        [...picked].some((p) => norm(p) === needle) ||
-                        custom.some((c) => norm(c) === needle)
-                      if (value && !exists) setCustom((prev) => [...prev, value])
+                      setCustom(withDraft())
                       setCustomDraft('')
                     }}
                   >
